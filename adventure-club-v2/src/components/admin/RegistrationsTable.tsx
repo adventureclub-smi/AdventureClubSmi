@@ -131,6 +131,9 @@ export default function RegistrationsTable({
   const [trekType, setTrekType] = useState<string | null>(null);
   const [trekActivityType, setTrekActivityType] = useState<string | null>(null);
   const [trekStatus, setTrekStatus] = useState<string | null>(null);
+  const [trekTitle, setTrekTitle] = useState<string | null>(null);
+  const [trekDestination, setTrekDestination] = useState<string | null>(null);
+  const [trekDate, setTrekDate] = useState<string | null>(null);
   const [completingTrek, setCompletingTrek] = useState(false);
   const [completeStatus, setCompleteStatus] = useState("");
 
@@ -162,6 +165,9 @@ export default function RegistrationsTable({
       setTrekType(data.type ?? null);
       setTrekActivityType(data.activityType ?? null);
       setTrekStatus(data.status ?? null);
+      setTrekTitle(data.title ?? null);
+      setTrekDestination(data.destination ?? null);
+      setTrekDate(data.date ?? null);
     } catch (error) {
       console.error(error);
     }
@@ -563,6 +569,9 @@ export default function RegistrationsTable({
           onRefresh={fetchRegistrations}
           isFreeEntry={isFreeEntry}
           isWorkshop={isWorkshop}
+          trekTitle={trekTitle}
+          trekDestination={trekDestination}
+          trekDate={trekDate}
         />
 
                 {/* SMI Students */}

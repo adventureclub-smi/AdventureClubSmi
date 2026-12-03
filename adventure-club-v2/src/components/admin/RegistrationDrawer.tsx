@@ -51,6 +51,9 @@ type Props = {
   // would just be confusing dead weight here, so they're hidden entirely.
   isFreeEntry?: boolean;
   isWorkshop?: boolean;
+  trekTitle?: string | null;
+  trekDestination?: string | null;
+  trekDate?: string | null;
 };
 
 export default function RegistrationDrawer({
@@ -60,6 +63,9 @@ export default function RegistrationDrawer({
   onRefresh,
   isFreeEntry = false,
   isWorkshop = false,
+  trekTitle = null,
+  trekDestination = null,
+  trekDate = null,
 }: Props) {
   const eventWord = isWorkshop ? "workshop" : "trek";
   const [status, setStatus] = useState("Waiting");
@@ -254,15 +260,46 @@ export default function RegistrationDrawer({
 
   if (!open || !registration) return null;
 
+  function formatOrdinalDate(iso: string | null) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+
+    const day = d.getDate();
+    const suffix =
+      day % 10 === 1 && day !== 11
+        ? "st"
+        : day % 10 === 2 && day !== 12
+        ? "nd"
+        : day % 10 === 3 && day !== 13
+        ? "rd"
+        : "th";
+
+    const month = d.toLocaleString("en-US", { month: "long" });
+    return `${day}${suffix} ${month}`;
+  }
+
   const phoneNumber = registration.user?.phoneNumber ?? registration.guestPhoneNumber;
+
+  const formattedDate = formatOrdinalDate(trekDate);
+  const tripName = trekTitle
+    ? `${trekTitle} ${eventWord}`
+    : eventWord;
+  const includesPlace =
+    trekDestination &&
+    trekTitle &&
+    !trekTitle.toLowerCase().includes(trekDestination.toLowerCase());
+  const placePhrase = includesPlace ? ` to ${trekDestination}` : "";
+  const whenPhrase = formattedDate ? ` on ${formattedDate}` : "";
+
+  const whatsappMessage = `I'm from Navira 🏔️!!\nJust wanted to  confirm if you'll be coming for the ${tripName}${placePhrase}${whenPhrase}. \nThankyou !`;
+
   const whatsappLink = phoneNumber
     ? `https://wa.me/${
         phoneNumber.replace(/\D/g, "").length === 10
           ? `91${phoneNumber.replace(/\D/g, "")}`
           : phoneNumber.replace(/\D/g, "")
-      }?text=${encodeURIComponent(
-        "I'm from Navira 🏔️!!\nJust wanted to  confirm if you'll be coming for the Channarayana Durga Trek on 12th December. \nThankyou !"
-      )}`
+      }?text=${encodeURIComponent(whatsappMessage)}`
     : null;
 
   return (
