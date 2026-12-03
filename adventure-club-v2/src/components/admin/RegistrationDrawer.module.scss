@@ -522,6 +522,32 @@
   font-style: italic;
 }
 
+.phoneValue {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.whatsappButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #04120a;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
 .item {
   display: flex;
   justify-content: space-between;

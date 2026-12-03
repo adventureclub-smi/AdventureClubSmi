@@ -254,6 +254,17 @@ export default function RegistrationDrawer({
 
   if (!open || !registration) return null;
 
+  const phoneNumber = registration.user?.phoneNumber ?? registration.guestPhoneNumber;
+  const whatsappLink = phoneNumber
+    ? `https://wa.me/${
+        phoneNumber.replace(/\D/g, "").length === 10
+          ? `91${phoneNumber.replace(/\D/g, "")}`
+          : phoneNumber.replace(/\D/g, "")
+      }?text=${encodeURIComponent(
+        "I'm from Navira 🏔️!!\nJust wanted to  confirm if you'll be coming for the Channarayana Durga Trek on 12th December. \nThankyou !"
+      )}`
+    : null;
+
   return (
     <>
       <div
@@ -392,7 +403,20 @@ export default function RegistrationDrawer({
 
 <div className={styles.item}>
   <span>Phone Number</span>
-  <strong>{registration.user?.phoneNumber ?? registration.guestPhoneNumber}</strong>
+  <strong className={styles.phoneValue}>
+    {phoneNumber}
+    {whatsappLink && (
+      <a
+        href={whatsappLink}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={styles.whatsappButton}
+        title="Confirm on WhatsApp"
+      >
+        WhatsApp
+      </a>
+    )}
+  </strong>
 </div>
 
 <div className={styles.item}>
