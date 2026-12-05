@@ -58,6 +58,8 @@ export async function POST(req: Request) {
 
       // College Reimbursement
       reimbursementOffered,
+      expectedReimbursementMin,
+      expectedReimbursementMax,
 
       // Transport
       transportIncluded,
@@ -190,6 +192,14 @@ export async function POST(req: Request) {
         // -------------------------
 
         reimbursementOffered: Boolean(reimbursementOffered),
+        expectedReimbursementMin:
+          expectedReimbursementMin !== undefined && expectedReimbursementMin !== null
+            ? Number(expectedReimbursementMin)
+            : null,
+        expectedReimbursementMax:
+          expectedReimbursementMax !== undefined && expectedReimbursementMax !== null
+            ? Number(expectedReimbursementMax)
+            : null,
 
         // -------------------------
         // Transport

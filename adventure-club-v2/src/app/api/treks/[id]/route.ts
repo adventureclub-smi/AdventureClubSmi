@@ -162,6 +162,14 @@ export async function PUT(
 
         // College Reimbursement
         reimbursementOffered: Boolean(body.reimbursementOffered),
+        expectedReimbursementMin:
+          body.expectedReimbursementMin !== undefined && body.expectedReimbursementMin !== null
+            ? Number(body.expectedReimbursementMin)
+            : null,
+        expectedReimbursementMax:
+          body.expectedReimbursementMax !== undefined && body.expectedReimbursementMax !== null
+            ? Number(body.expectedReimbursementMax)
+            : null,
       },
     });
 

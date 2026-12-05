@@ -39,6 +39,8 @@ type FormState = {
   testVisibleToUserIds: string[];
   restrictedYears: string[];
   reimbursementOffered: boolean;
+  expectedReimbursementMin: string;
+  expectedReimbursementMax: string;
   transportIncluded: boolean;
   bonfireIncluded: boolean;
 };
@@ -72,6 +74,8 @@ const emptyForm: FormState = {
   testVisibleToUserIds: [],
   restrictedYears: [],
   reimbursementOffered: false,
+  expectedReimbursementMin: "",
+  expectedReimbursementMax: "",
   transportIncluded: false,
   bonfireIncluded: false,
 };
@@ -145,6 +149,10 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
           testVisibleToUserIds: trek.testVisibleToUserIds ?? [],
           restrictedYears: trek.restrictedYears ?? [],
           reimbursementOffered: trek.reimbursementOffered ?? false,
+          expectedReimbursementMin:
+            trek.expectedReimbursementMin != null ? String(trek.expectedReimbursementMin) : "",
+          expectedReimbursementMax:
+            trek.expectedReimbursementMax != null ? String(trek.expectedReimbursementMax) : "",
           transportIncluded: trek.transportIncluded ?? false,
           bonfireIncluded: trek.bonfireIncluded ?? false,
         });
@@ -247,6 +255,10 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
       distanceKm: Number(form.distanceKm) || 0,
       altitudeMeters: Number(form.altitudeMeters) || 0,
       campNights: Number(form.campNights) || 0,
+      expectedReimbursementMin:
+        form.expectedReimbursementMin !== "" ? Number(form.expectedReimbursementMin) : null,
+      expectedReimbursementMax:
+        form.expectedReimbursementMax !== "" ? Number(form.expectedReimbursementMax) : null,
       countsAsPeak: form.countsAsPeak,
       isTest: form.isTest,
       testVisibleToUserIds: form.isTest ? form.testVisibleToUserIds : [],
@@ -676,8 +688,10 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
           <p className={styles.sectionHint}>
             Not every trek gets reimbursed by the college — leave this off and
             participants won&apos;t see any reimbursement status at all. Turn
-            it on if this one does; the expected amount range can be set
-            later from the Refunds tab.
+            it on if this one does and set the expected range below; students
+            see this on their dashboard and the trek page. The exact amount
+            per person is still set later, from the Refunds tab, once it&apos;s
+            actually paid out.
           </p>
 
           <label className={styles.checkboxLabel}>
@@ -689,6 +703,34 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
             />
             This trek offers college reimbursement
           </label>
+
+          {form.reimbursementOffered && (
+            <div className={styles.sectionGrid}>
+              <label className={styles.field}>
+                <span>Expected Min (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  name="expectedReimbursementMin"
+                  placeholder="e.g. 200"
+                  value={form.expectedReimbursementMin}
+                  onChange={handleChange}
+                />
+              </label>
+
+              <label className={styles.field}>
+                <span>Expected Max (₹)</span>
+                <input
+                  type="number"
+                  min="0"
+                  name="expectedReimbursementMax"
+                  placeholder="e.g. 300"
+                  value={form.expectedReimbursementMax}
+                  onChange={handleChange}
+                />
+              </label>
+            </div>
+          )}
         </div>
 
         <div className={styles.section}>

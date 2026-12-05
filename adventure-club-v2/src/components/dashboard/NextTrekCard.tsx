@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { MapPin, CalendarDays, MessageCircle } from "lucide-react";
+import { MapPin, CalendarDays, MessageCircle, Wallet } from "lucide-react";
 
 import JourneyTimeline from "./shared/JourneyTimeline";
 import StatusBadge from "./shared/StatusBadge";
@@ -32,6 +32,9 @@ type Trek = {
   restrictedYears?: string[];
   type?: string;
   activityType?: string;
+  reimbursementOffered?: boolean;
+  expectedReimbursementMin?: number | null;
+  expectedReimbursementMax?: number | null;
 };
 
 type Props = {
@@ -235,6 +238,17 @@ export default function NextTrekCard({
             </div>
           </div>
         )}
+
+        {trek.reimbursementOffered &&
+          (trek.expectedReimbursementMin != null || trek.expectedReimbursementMax != null) && (
+            <div className={styles.reimbursementNote}>
+              <Wallet size={14} />
+              <span>
+                Expected college reimbursement: ₹{trek.expectedReimbursementMin ?? "?"}–₹
+                {trek.expectedReimbursementMax ?? "?"}
+              </span>
+            </div>
+          )}
 
         <div
           className={`${styles.countdownBlock} ${

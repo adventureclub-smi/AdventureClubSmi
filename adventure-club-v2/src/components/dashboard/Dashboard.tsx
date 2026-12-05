@@ -50,6 +50,9 @@ type NextTrekEntry = {
     coverImage?: string;
     restrictedYears?: string[];
     type?: string;
+    reimbursementOffered?: boolean;
+    expectedReimbursementMin?: number | null;
+    expectedReimbursementMax?: number | null;
   };
 
   registration: RegistrationLike | null;
