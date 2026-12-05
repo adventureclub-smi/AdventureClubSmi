@@ -2,7 +2,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import GalleryPageHero from "@/components/gallery/GalleryPageHero";
 import GalleryOrbitGallery from "@/components/gallery/GalleryOrbitGallery";
-import GalleryMasonryGrid from "@/components/gallery/GalleryMasonryGrid";
+import GalleryFocusGallery from "@/components/gallery/GalleryFocusGallery";
 import TripPoll from "@/components/gallery/TripPoll";
 import { getGalleryPhotos } from "@/data/gallery-photos";
 import { getGalleryHeroSettings } from "@/data/gallery-hero";
@@ -27,7 +27,7 @@ export default async function GalleryPage() {
       <GalleryPageHero content={heroContent} />
       <GalleryOrbitGallery photos={photos} />
       <TripPoll />
-      <GalleryMasonryGrid photos={photos} />
+      <GalleryFocusGallery photos={photos} />
       <Footer socials={homepageContent.socials} />
     </>
   );

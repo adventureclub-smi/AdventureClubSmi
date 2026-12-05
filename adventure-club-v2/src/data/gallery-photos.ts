@@ -9,7 +9,7 @@ export async function getGalleryPhotos(): Promise<GalleryPhoto[]> {
 
   return photos.map((photo) => ({
     id: photo.id,
-    src: optimizeImage(photo.imageUrl),
+    src: optimizeImage(photo.imageUrl, { maxWidth: 1600 }),
     alt: photo.caption || "NAVIRA gallery photo",
     caption: photo.caption || undefined,
     category: photo.category || undefined,

@@ -13,8 +13,19 @@ function withTransform<T extends string | null | undefined>(url: T, transform: s
 // q_auto lets Cloudinary pick the best quality/size tradeoff per image;
 // f_auto serves a more efficient format (WebP/AVIF) to browsers that
 // support it. ~4x smaller in practice with no visible quality loss.
-export function optimizeImage<T extends string | null | undefined>(url: T): T {
-  return withTransform(url, "q_auto,f_auto");
+// maxWidth additionally caps delivered pixel width (c_limit never upscales)
+// — for a wall of thumbnails where nothing is ever shown anywhere near full
+// size, this is the difference between each tile loading instantly and
+// everyone's browser fetching a multi-megapixel original to show it at
+// a few hundred pixels.
+export function optimizeImage<T extends string | null | undefined>(
+  url: T,
+  opts?: { maxWidth?: number }
+): T {
+  const transform = opts?.maxWidth
+    ? `c_limit,w_${opts.maxWidth},q_auto,f_auto`
+    : "q_auto,f_auto";
+  return withTransform(url, transform);
 }
 
 // These are music tracks people listen to for a while, not sound effects —
