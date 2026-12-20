@@ -14,7 +14,6 @@ import {
   UserRound,
 } from "lucide-react";
 
-import PageHeader from "@/components/admin/shared/PageHeader";
 import styles from "./BookingManager.module.scss";
 
 type Person = {
@@ -373,11 +372,6 @@ export default function BookingManager({ trekId }: { trekId: string }) {
 
   return (
     <div className={styles.container}>
-      <PageHeader
-        title="Booking"
-        breadcrumb={[{ label: "Admin", href: "/admin" }, { label: "Booking" }]}
-      />
-
       <p className={styles.hint}>
         Everyone who has paid the initial amount for this trek — for booking
         government permits. Assign each person to the core member who will

@@ -114,7 +114,9 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1.4fr 1.1fr 1.3fr 60px 1fr;
+  // minmax(0, …) lets a column shrink below its content instead of
+  // pushing long IDs and names off the card.
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 60px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
 
@@ -242,10 +244,12 @@
   align-items: center;
   gap: 8px;
 
+  min-width: 0;
+  flex-wrap: wrap;
+
   span {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -295,9 +299,13 @@
   outline: none;
 }
 
+.row > * {
+  min-width: 0;
+}
+
 @media (max-width: 1100px) {
   .row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "identity identity"
       "phone id"
@@ -323,5 +331,24 @@
 
   .assignCell {
     grid-area: assign;
+  }
+}
+
+// Phones: one thing per line, ID photo beside the assign box.
+@media (max-width: 600px) {
+  .row {
+    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-areas:
+      "identity identity"
+      "phone phone"
+      "id id"
+      "idimage assign";
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .assignCell input {
+    min-height: 44px;
+    font-size: 16px; // stops iOS zooming in
   }
 }
