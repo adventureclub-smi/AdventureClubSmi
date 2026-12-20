@@ -214,6 +214,10 @@ export default function SignupForm() {
             type="tel"
             name="phoneNumber"
             placeholder="Phone Number"
+            inputMode="tel"
+            autoComplete="tel"
+            pattern="[+]?[0-9 ()\-]{10,20}"
+            title="Your phone number, e.g. 9876543210"
             value={formData.phoneNumber}
             onChange={handleChange}
             required

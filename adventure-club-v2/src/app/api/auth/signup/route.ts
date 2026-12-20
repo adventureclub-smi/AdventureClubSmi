@@ -1,3 +1,4 @@
+import { cleanPhone, PHONE_ERROR } from "@/lib/phone";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -41,6 +42,11 @@ export async function POST(req: Request) {
       );
     }
 
+    const phone = cleanPhone(phoneNumber);
+    if (!phone) {
+      return NextResponse.json({ message: PHONE_ERROR }, { status: 400 });
+    }
+
     if (!collegeRollNumber || !String(collegeRollNumber).trim()) {
       return NextResponse.json(
         { message: "Roll number is required." },
@@ -52,7 +58,7 @@ export async function POST(req: Request) {
       where: {
         OR: [
           { email },
-          { phoneNumber },
+          { phoneNumber: phone },
         ],
       },
     });
@@ -109,7 +115,7 @@ export async function POST(req: Request) {
             clubId,
             fullName,
             email,
-            phoneNumber,
+            phoneNumber: phone,
             institution,
             department,
             course: course || null,

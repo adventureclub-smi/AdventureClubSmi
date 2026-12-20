@@ -1,3 +1,4 @@
+import { cleanPhone, PHONE_ERROR } from "@/lib/phone";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -62,6 +63,12 @@ export async function PUT(req: Request) {
     const body = await req.json();
     console.log("PROFILE BODY:", body);
 
+    // Only checked when the form sends a phone number at all.
+    const phone = body.phoneNumber === undefined ? undefined : cleanPhone(body.phoneNumber);
+    if (phone === null) {
+      return NextResponse.json({ message: PHONE_ERROR }, { status: 400 });
+    }
+
     // Email is locked by default and only editable once an admin explicitly
     // unlocks it — checked against the student's own current DB row, never
     // trusted from the request body, since that's client-controlled.
@@ -95,7 +102,7 @@ export async function PUT(req: Request) {
 
   ...emailUpdate,
 
-  phoneNumber: body.phoneNumber,
+  phoneNumber: phone,
 
   institution: body.institution,
 
