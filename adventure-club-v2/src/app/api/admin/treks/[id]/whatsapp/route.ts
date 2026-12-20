@@ -24,7 +24,7 @@ export async function GET(
 
     const trek = await prisma.trek.findUnique({
       where: { id },
-      select: { whatsappGroupLink: true, type: true },
+      select: { whatsappGroupLink: true, type: true, price: true },
     });
 
     if (!trek) {
@@ -43,6 +43,8 @@ export async function GET(
         guestPhoneNumber: true,
         whatsappInviteSentAt: true,
         whatsappGroupJoined: true,
+        initialPaymentPaid: true,
+        offlinePaymentVerified: true,
         user: {
           select: { fullName: true, clubId: true, phoneNumber: true },
         },
@@ -54,6 +56,7 @@ export async function GET(
       registrations,
       whatsappGroupLink: trek.whatsappGroupLink,
       isWorkshop: trek.type === "WORKSHOP",
+      isFree: trek.price === 0,
     });
   } catch (error) {
     console.error(error);
@@ -62,5 +65,42 @@ export async function GET(
       { message: "Failed to load WhatsApp list." },
       { status: 500 }
     );
+  }
+}
+
+
+// Save the group's invite link from the WhatsApp tab itself (the same field
+// Trip Centre edits, so the two always agree). Empty clears it.
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const admin = await requireAdmin();
+
+  if (!admin) {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
+  }
+
+  try {
+    const { id } = await params;
+    const { whatsappGroupLink } = await req.json();
+    const link = typeof whatsappGroupLink === "string" ? whatsappGroupLink.trim() : "";
+
+    if (link && !/^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com)\//i.test(link)) {
+      return NextResponse.json(
+        { message: "That doesn't look like a WhatsApp group link (it should start with https://chat.whatsapp.com/)." },
+        { status: 400 }
+      );
+    }
+
+    await prisma.trek.update({
+      where: { id },
+      data: { whatsappGroupLink: link || null },
+    });
+
+    return NextResponse.json({ whatsappGroupLink: link || null });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ message: "Failed to save the link." }, { status: 500 });
   }
 }

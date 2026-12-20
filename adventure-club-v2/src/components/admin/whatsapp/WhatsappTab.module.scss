@@ -321,3 +321,124 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- group link + bulk actions ---------- */
+
+.linkCard {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-charcoal);
+  border: 1px solid rgba(37, 211, 102, 0.25);
+}
+
+.linkLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.linkRow {
+  display: flex;
+  gap: 10px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 245, 245, 0.1);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--color-text);
+    font-size: 16px; // stops iOS zooming in
+  }
+
+  .sendButton {
+    min-height: 46px;
+  }
+}
+
+.linkActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+
+  .copyButton {
+    padding: 8px 12px;
+    font-size: 12px;
+    text-decoration: none;
+  }
+}
+
+.linkMessage {
+  margin: 10px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bulkRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.bulkPrimary,
+.bulkSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.bulkPrimary {
+  border: none;
+  background: #25d366;
+  color: #0b2b17;
+}
+
+.bulkSecondary {
+  border: 1px solid rgba(245, 245, 245, 0.15);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.bulkPrimary:disabled,
+.bulkSecondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.unpaidBadge {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 600px) {
+  .linkRow {
+    flex-direction: column;
+  }
+
+  .bulkPrimary,
+  .bulkSecondary {
+    width: 100%;
+  }
+}

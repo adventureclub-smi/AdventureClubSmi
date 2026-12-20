@@ -64,6 +64,7 @@ export default async function TrekLayout({
       ? [{ title: "WhatsApp", href: `/admin/treks/${id}/whatsapp` }]
       : [
           { title: "Payments", href: `/admin/treks/${id}/payments` },
+          { title: "WhatsApp", href: `/admin/treks/${id}/whatsapp` },
           { title: "Bond Forms", href: `/admin/treks/${id}/bond-forms` },
         ]),
     { title: "Attendance", href: `/admin/treks/${id}/attendance` },
