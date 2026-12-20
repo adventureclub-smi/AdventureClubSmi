@@ -446,15 +446,55 @@
 
   .drawer {
     width: 100%;
-    padding: 20px;
+    padding: 0 16px;
+    // 100vh on phones includes the space behind the browser's own bars, so
+    // the bottom of the drawer (Save) could sit out of reach; dvh is the
+    // height you can actually see.
+    height: 100dvh;
+    gap: 18px;
+  }
+
+  // Name + close stay pinned while scrolling a long registration.
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -16px;
+    padding: 14px 16px 12px;
+    background: #0f172a;
+    border-bottom: 1px solid #1e293b;
+    align-items: center;
+  }
+
+  .header h2 {
+    font-size: 21px;
+  }
+
+  .label {
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+
+  .close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // Save/Cancel pinned to the bottom, clear of the phone's home bar.
+  .footer {
+    bottom: 0;
+    margin: auto -16px 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #1e293b;
   }
 
   .deadlineGrid {
     grid-template-columns: 1fr;
   }
 
+  // Side by side: stacked, the pinned bar ate ~110px of a phone screen.
   .footer {
-    flex-direction: column;
+    flex-direction: row;
   }
 }
 

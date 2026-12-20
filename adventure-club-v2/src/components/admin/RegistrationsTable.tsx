@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FlagTriangleRight } from "lucide-react";
 import styles from "./RegistrationsTable.module.scss";
 import AddParticipantModal from "./AddParticipantModal";
@@ -42,6 +43,15 @@ function PaymentDeadlineCountdown({ deadline }: { deadline: string }) {
     </span>
   );
 }
+
+type StatusFilter = "all" | "waiting" | "approved" | "out";
+
+const STATUS_FILTERS: { value: StatusFilter; label: string; match: (status: string) => boolean }[] = [
+  { value: "all", label: "Everyone", match: () => true },
+  { value: "waiting", label: "Waiting for approval", match: (s) => s === "WAITING" },
+  { value: "approved", label: "Approved", match: (s) => ["APPROVED", "COMPLETED", "MISSED"].includes(s) },
+  { value: "out", label: "Not going", match: (s) => ["REJECTED", "WAITLIST", "TIMED_OUT"].includes(s) },
+];
 
 type Registration = {
   id: string;
@@ -104,6 +114,13 @@ export default function RegistrationsTable({
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
+  // Status filter — the trek control centre links here with
+  // ?filter=waiting so "Approve or reject" opens on just those people.
+  const searchParams = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
+    const wanted = searchParams.get("filter");
+    return STATUS_FILTERS.some((f) => f.value === wanted) ? (wanted as StatusFilter) : "all";
+  });
 
   const [showAddParticipant, setShowAddParticipant] =
     useState(false);
@@ -134,6 +151,7 @@ export default function RegistrationsTable({
   const [trekTitle, setTrekTitle] = useState<string | null>(null);
   const [trekDestination, setTrekDestination] = useState<string | null>(null);
   const [trekDate, setTrekDate] = useState<string | null>(null);
+  const [trekInstallments, setTrekInstallments] = useState<number>(2);
   const [completingTrek, setCompletingTrek] = useState(false);
   const [completeStatus, setCompleteStatus] = useState("");
 
@@ -168,6 +186,7 @@ export default function RegistrationsTable({
       setTrekTitle(data.title ?? null);
       setTrekDestination(data.destination ?? null);
       setTrekDate(data.date ?? null);
+      setTrekInstallments(data.installments ?? 2);
     } catch (error) {
       console.error(error);
     }
@@ -352,6 +371,10 @@ export default function RegistrationsTable({
     return registrations.filter((registration) => {
       const value = search.toLowerCase();
 
+      if (!STATUS_FILTERS.find((f) => f.value === statusFilter)!.match(registration.status)) {
+        return false;
+      }
+
       const name = registration.user?.fullName ?? registration.guestName ?? "";
       const clubId = registration.user?.clubId ?? registration.guestRollNo ?? "";
       const phone = registration.user?.phoneNumber ?? registration.guestPhoneNumber ?? "";
@@ -362,7 +385,7 @@ export default function RegistrationsTable({
         phone.includes(value)
       );
     });
-  }, [registrations, search]);
+  }, [registrations, search, statusFilter]);
 
   const smiStudents = filtered.filter((r) =>
     isSmiInstitution(r.user?.institution ?? r.guestInstitution ?? "")
@@ -493,6 +516,23 @@ export default function RegistrationsTable({
           }
         />
 
+        <div className={styles.statusFilters} role="group" aria-label="Show">
+          {STATUS_FILTERS.map((f) => {
+            const count = registrations.filter((r) => f.match(r.status)).length;
+            return (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={statusFilter === f.value}
+                className={statusFilter === f.value ? styles.statusFilterActive : styles.statusFilter}
+                onClick={() => setStatusFilter(f.value)}
+              >
+                {f.label} <span>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className={styles.bulkBar}>
           <button
             type="button"
@@ -572,6 +612,18 @@ export default function RegistrationsTable({
           trekTitle={trekTitle}
           trekDestination={trekDestination}
           trekDate={trekDate}
+          flowTrek={
+            trekPrice !== null && trekDate
+              ? {
+                  id: trekId,
+                  price: trekPrice,
+                  installments: trekInstallments,
+                  type: trekType ?? "TREK",
+                  activityType: trekActivityType,
+                  date: trekDate,
+                }
+              : null
+          }
         />
 
                 {/* SMI Students */}

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import styles from "./RegistrationDrawer.module.scss";
+import FlowProgress from "@/components/admin/registrations/FlowProgress";
+import type { FlowRegistration, FlowTrek } from "@/lib/admin-registration-flow";
 
 type Registration = {
   id: string;
@@ -54,6 +56,9 @@ type Props = {
   trekTitle?: string | null;
   trekDestination?: string | null;
   trekDate?: string | null;
+  // Enough of the trek to draw this person's progress line (steps differ
+  // for free / single-installment / 3-installment / workshop entries).
+  flowTrek?: FlowTrek | null;
 };
 
 export default function RegistrationDrawer({
@@ -66,6 +71,7 @@ export default function RegistrationDrawer({
   trekTitle = null,
   trekDestination = null,
   trekDate = null,
+  flowTrek = null,
 }: Props) {
   const eventWord = isWorkshop ? "workshop" : "trek";
   const [status, setStatus] = useState("Waiting");
@@ -335,6 +341,13 @@ export default function RegistrationDrawer({
             ✕
           </button>
         </div>
+
+        {flowTrek && (
+          <FlowProgress
+            registration={registration as unknown as FlowRegistration}
+            trek={flowTrek}
+          />
+        )}
 
         <div className={styles.statusCard}>
           <span className={styles.statusLabel}>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { hasPendingProof } from "@/lib/admin-registration-flow";
 import {
   Search,
   CheckCircle2,
@@ -35,12 +37,20 @@ type FilterOption =
   | "finalPaid"
   | "finalDidNotPay"
   | "finalPending"
+  | "initialProof"
+  | "secondProof"
+  | "finalProof"
+  | "whatsappPending"
   | "removed";
 
 type SortOption = "nameAsc" | "nameDesc" | "orderAsc" | "orderDesc";
 
 const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "all", label: "All Participants" },
+  { value: "initialProof", label: "Initial: Proof to check" },
+  { value: "secondProof", label: "Second: Proof to check" },
+  { value: "finalProof", label: "Final: Proof to check" },
+  { value: "whatsappPending", label: "WhatsApp: Not in group yet" },
   { value: "initialPaid", label: "Initial: Paid" },
   { value: "initialDidNotPay", label: "Initial: Didn't Pay" },
   { value: "initialPending", label: "Initial: Pending" },
@@ -147,7 +157,13 @@ export default function PaymentsTable({ trekId }: Props) {
   const [trekStatus, setTrekStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filterBy, setFilterBy] = useState<FilterOption>("all");
+  // The trek control centre links here with ?filter=<option> so a click
+  // lands on just the people behind that step.
+  const searchParams = useSearchParams();
+  const [filterBy, setFilterBy] = useState<FilterOption>(() => {
+    const wanted = searchParams.get("filter");
+    return FILTER_OPTIONS.some((o) => o.value === wanted) ? (wanted as FilterOption) : "all";
+  });
   const [sortBy, setSortBy] = useState<SortOption>("nameAsc");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [selected, setSelected] = useState<Registration | null>(null);
@@ -393,6 +409,15 @@ export default function PaymentsTable({ trekId }: Props) {
           return !registration.finalPaymentPaid && registration.finalPaymentDidNotPay;
         case "finalPending":
           return !registration.finalPaymentPaid && !registration.finalPaymentDidNotPay;
+        // The "waiting on you" filters the trek control centre links to.
+        case "initialProof":
+          return !registration.initialPaymentPaid && (hasPendingProof(registration, "INITIAL") || (registration.offlinePaymentCreated && !registration.offlinePaymentVerified));
+        case "secondProof":
+          return hasPendingProof(registration, "SECOND");
+        case "finalProof":
+          return hasPendingProof(registration, "FINAL");
+        case "whatsappPending":
+          return registration.initialPaymentPaid && !registration.whatsappGroupJoined;
         default:
           return true;
       }

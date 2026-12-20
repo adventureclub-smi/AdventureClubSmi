@@ -1,47 +1,286 @@
+// Trek control centre. Borders use color-mix on --color-text so they work in
+// both the dark and light admin themes.
+$line: color-mix(in srgb, var(--color-text) 9%, transparent);
+$done: var(--color-accent);
+$admin: #f59e0b;
+$student: #60a5fa;
+$locked: color-mix(in srgb, var(--color-text) 28%, transparent);
+$failed: var(--color-danger);
+
 .container {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   color: var(--color-text);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-}
-
-.card {
-  background: var(--color-charcoal);
-  border: 1px solid rgba(245, 245, 245, 0.08);
-  border-radius: 16px;
-  padding: 20px;
-}
-
-.card h2 {
-  font-family: var(--font-display);
-  letter-spacing: 0.5px;
-  color: var(--color-text);
-  font-size: 30px;
-  margin-bottom: 8px;
-}
-
-.card p {
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
+.summary,
+.todo,
+.flow,
 .info {
   background: var(--color-charcoal);
-  border: 1px solid rgba(245, 245, 245, 0.08);
+  border: 1px solid $line;
   border-radius: 16px;
-  padding: 26px;
+  padding: 22px 24px;
 }
 
-.info h2 {
+.summary {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 2fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.big {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+}
+
+.of {
+  margin-left: 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.bar {
+  margin-top: 12px;
+  height: 8px;
+  border-radius: 99px;
+  background: $line;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $done;
+    border-radius: inherit;
+  }
+}
+
+.summaryFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+
+  strong {
+    color: var(--color-text);
+    font-size: 16px;
+    margin-right: 4px;
+  }
+}
+
+.container h2 {
   font-family: var(--font-display);
   letter-spacing: 0.5px;
   font-size: 18px;
+  margin-bottom: 14px;
+}
+
+.todo {
+  order: -1; // what needs doing comes first, on every screen size
+  border-color: color-mix(in srgb, #{$admin} 40%, transparent);
+
+  ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+.allClear {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.todoRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid $line;
+  color: inherit;
+  transition: background 0.15s;
+
+  &:hover {
+    background: color-mix(in srgb, #{$admin} 10%, transparent);
+  }
+}
+
+.todoCount {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, #{$admin} 18%, transparent);
+  color: $admin;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.todoText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 15px;
+  }
+
+  small {
+    color: var(--color-text-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.todoGo {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.flow ol {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.step {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  position: relative;
+
+  & + & {
+    border-top: 1px solid $line;
+  }
+}
+
+.stepNum {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid $line;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.stepBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+
+  a {
+    color: var(--color-text);
+    font-weight: 700;
+    font-size: 15px;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.stepDone {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stack {
+  display: flex;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: $line;
+
+  span {
+    height: 100%;
+  }
+}
+
+.sDone { background: $done; }
+.sAdmin { background: $admin; }
+.sStudent { background: $student; }
+.sLocked { background: $locked; }
+.sFailed { background: $failed; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+
+  a,
+  span {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  a:hover {
+    filter: brightness(1.15);
+  }
+}
+
+.chipAdmin { background: color-mix(in srgb, #{$admin} 18%, transparent); color: $admin; }
+.chipStudent { background: color-mix(in srgb, #{$student} 16%, transparent); color: $student; }
+.chipLocked { background: $line; color: var(--color-text-muted); }
+.chipFailed { background: color-mix(in srgb, #{$failed} 14%, transparent); color: $failed; }
+
+.legend {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+
+  span {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-left: 8px;
+  }
+}
+
+.lDone { background: $done; }
+.lAdmin { background: $admin; }
+.lStudent { background: $student; }
+.lLocked { background: $locked; }
+.lFailed { background: $failed; }
+
+.info summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  letter-spacing: 0.5px;
+  font-size: 16px;
 }
 
 .grid {
@@ -49,37 +288,89 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 20px;
-}
 
-.grid strong {
-  color: var(--color-text);
-  font-size: 13px;
-}
+  strong {
+    font-size: 13px;
+  }
 
-.grid p {
-  color: var(--color-text-muted);
-  margin-top: 4px;
-  font-size: 14px;
+  p {
+    color: var(--color-text-muted);
+    margin-top: 4px;
+    font-size: 14px;
+  }
 }
 
 .description {
-  margin-top: 26px;
-}
+  margin-top: 22px;
 
-.description strong {
-  color: var(--color-text);
-  font-size: 13px;
-}
+  strong {
+    font-size: 13px;
+  }
 
-.description p {
-  margin-top: 8px;
-  color: var(--color-text-muted);
-  line-height: 1.7;
-  white-space: pre-line;
+  p {
+    margin-top: 8px;
+    color: var(--color-text-muted);
+    line-height: 1.7;
+    white-space: pre-line;
+  }
 }
 
 @media (max-width: 700px) {
+  .container {
+    gap: 14px;
+  }
+
+  .summary,
+  .todo,
+  .flow,
+  .info {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .big {
+    font-size: 36px;
+  }
+
+  .summaryFacts {
+    gap: 6px 16px;
+    font-size: 13px;
+  }
+
+  // Thumb-sized rows: the whole row is the tap target.
+  .todoRow {
+    min-height: 64px;
+    padding: 10px 12px;
+  }
+
+  .todoText small {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .stepHead {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .chips a {
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .todoGo {
+    display: none;
   }
 }

@@ -41,6 +41,12 @@ export async function GET(req: Request) {
       },
       include: {
         user: true,
+        // Only what the admin drawer's progress line needs to tell
+        // "proof waiting to be checked" apart from "hasn't paid yet".
+        payments: {
+          select: { type: true, status: true, createdAt: true },
+          orderBy: { createdAt: "asc" },
+        },
       },
       orderBy: {
         createdAt: "asc",

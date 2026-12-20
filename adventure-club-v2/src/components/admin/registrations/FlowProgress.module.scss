@@ -1,0 +1,172 @@
+$line: color-mix(in srgb, var(--color-text) 14%, transparent);
+$admin: #f59e0b;
+$student: #60a5fa;
+
+.wrap {
+  margin-bottom: 20px;
+}
+
+.line {
+  list-style: none;
+  display: flex;
+  margin-bottom: 14px;
+
+  li {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    text-align: center;
+
+    // connector to the previous step
+    & + li::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      right: 50%;
+      width: 100%;
+      height: 2px;
+      background: $line;
+      z-index: 0;
+    }
+  }
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid $line;
+  background: var(--color-midnight);
+  position: relative;
+  z-index: 1;
+}
+
+.name {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.done .dot { background: var(--color-accent); border-color: var(--color-accent); }
+.done + li::before,
+.done::before { background: var(--color-accent) !important; }
+.admin .dot { background: $admin; border-color: $admin; box-shadow: 0 0 0 4px color-mix(in srgb, #{$admin} 25%, transparent); }
+.admin .name { color: $admin; font-weight: 700; }
+.student .dot { border-color: $student; }
+.student .name { color: $student; }
+.locked .dot { border-style: dashed; }
+.failed .dot { background: var(--color-danger); border-color: var(--color-danger); }
+.failed .name { color: var(--color-danger); }
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid $line;
+
+  strong {
+    font-size: 15px;
+  }
+
+  span {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+  }
+
+  a {
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+}
+
+.who {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px !important;
+  font-weight: 700;
+}
+
+.nextAdmin {
+  border-color: color-mix(in srgb, #{$admin} 50%, transparent);
+  background: color-mix(in srgb, #{$admin} 8%, transparent);
+
+  .who { color: $admin; }
+}
+
+.nextStudent {
+  border-color: color-mix(in srgb, #{$student} 40%, transparent);
+
+  .who { color: $student; }
+}
+
+.nextFailed {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+
+  strong { color: var(--color-danger); }
+}
+
+.nextDone strong {
+  color: var(--color-accent);
+}
+
+.phoneSummary {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .phoneSummary {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+
+    span {
+      color: var(--color-text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+  }
+
+  .line {
+    margin-bottom: 12px;
+  }
+
+  .name {
+    display: none;
+  }
+
+  .dot {
+    width: 16px;
+    height: 16px;
+  }
+
+  .line li + li::before {
+    top: 7px;
+  }
+
+  .next {
+    padding: 14px;
+
+    a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      margin-top: 8px;
+      border-radius: 10px;
+      background: var(--color-accent);
+      color: var(--color-midnight);
+    }
+  }
+}
