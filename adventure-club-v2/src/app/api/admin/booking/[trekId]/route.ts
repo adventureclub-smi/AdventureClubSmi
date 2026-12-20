@@ -36,6 +36,7 @@ export async function GET(
     govtIdType: r.user?.govtIdType ?? null,
     govtIdNumber: r.user?.govtIdNumber ?? null,
     govtIdImageUrl: r.user?.govtIdImageUrl ?? null,
+    passportPhotoUrl: r.user?.passportPhotoUrl ?? null,
     govtIdStatus: r.user?.govtIdStatus ?? "NOT_SUBMITTED",
     bookingAssignedTo: r.bookingAssignedTo,
   }));

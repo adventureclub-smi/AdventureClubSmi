@@ -116,7 +116,7 @@
   display: grid;
   // minmax(0, …) lets a column shrink below its content instead of
   // pushing long IDs and names off the card.
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 60px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 100px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
 
@@ -222,6 +222,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: none;
+  }
   color: #25d366;
   font-weight: 600;
 }
@@ -256,6 +262,14 @@
 .idImageCell {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+// Passport photos are portrait (35 × 45 mm).
+.passportShape {
+  width: 38px;
+  height: 48px;
 }
 
 .idImageWrap {
@@ -337,7 +351,7 @@
 // Phones: one thing per line, ID photo beside the assign box.
 @media (max-width: 600px) {
   .row {
-    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-columns: 100px minmax(0, 1fr);
     grid-template-areas:
       "identity identity"
       "phone phone"

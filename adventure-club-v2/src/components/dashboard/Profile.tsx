@@ -9,6 +9,7 @@ import { Award, Camera, LogOut, Mountain, Route, Sparkles } from "lucide-react";
 import BackButton from "./shared/BackButton";
 import StatCard from "./shared/StatCard";
 import GovtIdVerification, { type GovtIdData } from "./GovtIdVerification";
+import PassportPhoto from "./PassportPhoto";
 import { getBadges, getPortfolioPoints, type PortfolioTotals } from "@/lib/portfolio";
 import { getProfileCompletion } from "@/lib/profile-completion";
 import {
@@ -46,6 +47,7 @@ type UserProfile = {
   clubId: string;
   membershipStatus: string;
   clubRole: string;
+  passportPhotoUrl: string | null;
 } & GovtIdData;
 
 const emptyProfile: UserProfile = {
@@ -75,6 +77,7 @@ const emptyProfile: UserProfile = {
   govtIdImageUrl: null,
   govtIdStatus: "NOT_SUBMITTED",
   govtIdLocked: false,
+  passportPhotoUrl: null,
 };
 
 export default function Profile() {
@@ -209,7 +212,12 @@ export default function Profile() {
         body: JSON.stringify(user),
       });
 
-      setStatus(res.ok ? "Profile updated successfully." : "Could not save changes.");
+      if (res.ok) {
+        setStatus("Profile updated successfully.");
+      } else {
+        const data = await res.json().catch(() => null);
+        setStatus(data?.message || "Could not save changes.");
+      }
     } catch {
       setStatus("Could not save changes.");
     } finally {
@@ -468,7 +476,14 @@ export default function Profile() {
 
             <div>
               <label>Phone Number</label>
-              <input name="phoneNumber" value={user.phoneNumber} onChange={handleChange} />
+              <input
+                name="phoneNumber"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={user.phoneNumber}
+                onChange={handleChange}
+              />
             </div>
           </div>
         </section>
@@ -677,6 +692,11 @@ export default function Profile() {
             govtIdLocked: user.govtIdLocked,
           }}
           onUpdated={(govtId) => setUser((prev) => ({ ...prev, ...govtId }))}
+        />
+
+        <PassportPhoto
+          photoUrl={user.passportPhotoUrl}
+          onUpdated={(url) => setUser((prev) => ({ ...prev, passportPhotoUrl: url }))}
         />
 
         <section className={styles.card}>

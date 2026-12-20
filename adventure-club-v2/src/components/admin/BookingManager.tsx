@@ -26,6 +26,7 @@ type Person = {
   govtIdType: string | null;
   govtIdNumber: string | null;
   govtIdImageUrl: string | null;
+  passportPhotoUrl: string | null;
   govtIdStatus: string;
   bookingAssignedTo: string | null;
 };
@@ -230,8 +231,34 @@ function PersonRow({
             />
           </a>
         ) : (
-          <div className={styles.idImagePlaceholder}>
+          <div className={styles.idImagePlaceholder} title="No ID photo">
             <IdCard size={18} />
+          </div>
+        )}
+
+        {/* Passport-size photo: the forest department now needs one too. */}
+        {person.passportPhotoUrl ? (
+          <a
+            href={person.passportPhotoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${styles.idImageWrap} ${styles.passportShape}`}
+            title="Passport-size photo"
+          >
+            <Image
+              src={person.passportPhotoUrl}
+              alt={`${displayName} passport photo`}
+              fill
+              sizes="40px"
+              className={styles.idImage}
+            />
+          </a>
+        ) : (
+          <div
+            className={`${styles.idImagePlaceholder} ${styles.passportShape}`}
+            title="No passport photo yet"
+          >
+            <UserRound size={16} />
           </div>
         )}
       </div>

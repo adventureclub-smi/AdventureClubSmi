@@ -157,6 +157,12 @@ model User {
   govtIdSubmittedAt DateTime?
 
   govtIdVerifiedAt DateTime?
+
+  // Passport-size photo: the forest department now asks for one per person
+  // when booking trek permits. Uploaded by the student from their profile.
+  passportPhotoUrl String?
+
+  passportPhotoUploadedAt DateTime?
 }
 
 // One line of a trek's cost breakdown.
