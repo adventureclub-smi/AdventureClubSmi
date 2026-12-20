@@ -115,7 +115,7 @@ export default function SignupForm() {
         body: JSON.stringify({
           fullName: `${formData.firstName.trim()} ${formData.lastName.trim()}`.trim(),
           institution: finalInstitution,
-          email: formData.email,
+          email: `${formData.email.trim().toLowerCase()}@gmail.com`,
           phoneNumber: formData.phoneNumber,
           department: program,
           course: finalCourse,
@@ -182,14 +182,29 @@ export default function SignupForm() {
         <div className={styles.inputGroup}>
           <Mail size={20} className={styles.icon} />
 
+          {/* Accounts are Gmail only: students type the part before the @. */}
           <input
-            type="email"
+            type="text"
             name="email"
-            placeholder="College Email"
+            placeholder="Gmail username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            inputMode="email"
             value={formData.email}
-            onChange={handleChange}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                // A full Gmail address (typed or pasted) is trimmed to the
+                // username; any other @domain stays so the field flags it.
+                email: e.target.value.replace(/\s/g, "").replace(/@gmail\.com$/i, ""),
+              })
+            }
+            pattern="[A-Za-z0-9.+_\-]+"
+            title="Only the part before @gmail.com (Gmail accounts only)"
             required
           />
+          <span className={styles.gmailSuffix}>@gmail.com</span>
         </div>
 
         <div className={styles.inputGroup}>

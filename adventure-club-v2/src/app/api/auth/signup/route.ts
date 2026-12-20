@@ -31,6 +31,16 @@ export async function POST(req: Request) {
       collegeRollNumber,
     } = body;
 
+    if (
+      typeof email !== "string" ||
+      !/^[a-z0-9.+_-]+@gmail\.com$/i.test(email.trim())
+    ) {
+      return NextResponse.json(
+        { message: "Please sign up with a Gmail address (ending in @gmail.com)." },
+        { status: 400 }
+      );
+    }
+
     if (!collegeRollNumber || !String(collegeRollNumber).trim()) {
       return NextResponse.json(
         { message: "Roll number is required." },

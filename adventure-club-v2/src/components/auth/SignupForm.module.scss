@@ -190,3 +190,17 @@
   }
 
 }
+.gmailSuffix {
+  flex: none;
+  margin-right: 16px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 15px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+// The suffix sits right after the typed name, so the field ends cleanly.
+.inputGroup:has(.gmailSuffix) input {
+  min-width: 0;
+  margin-right: 4px;
+}
