@@ -54,6 +54,26 @@ function PaymentDeadlineCountdown({ deadline }: { deadline: string }) {
 
 type StatusFilter = "all" | "waiting" | "approved" | "out";
 
+type SortKey = "registered" | "name" | "year" | "department" | "status" | "yourMove";
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: "registered", label: "Registered first" },
+  { value: "name", label: "Name A–Z" },
+  { value: "year", label: "Year" },
+  { value: "department", label: "Department / college" },
+  { value: "status", label: "Status" },
+  { value: "yourMove", label: "Your move first" },
+];
+
+const STATUS_ORDER = ["WAITING", "APPROVED", "WAITLIST", "COMPLETED", "MISSED", "TIMED_OUT", "REJECTED"];
+
+// "1st Year" → 1, "4th Year" → 4; anything without a number (Faculty,
+// Alumni, blank) goes after the numbered years.
+function yearRank(year: string | null | undefined) {
+  const n = parseInt((year ?? "").replace(/\D+/g, " ").trim(), 10);
+  return Number.isFinite(n) ? n : 99;
+}
+
 // Plain words instead of the database's ALL-CAPS status codes.
 const STATUS_WORDS: Record<string, string> = {
   WAITING: "Waiting",
@@ -136,6 +156,7 @@ export default function RegistrationsTable({
   // Status filter — the trek control centre links here with
   // ?filter=waiting so "Approve or reject" opens on just those people.
   const searchParams = useSearchParams();
+  const [sortBy, setSortBy] = useState<SortKey>("registered");
   const [viewMode, setViewMode] = useState<"checklist" | "cards" | "table">("checklist");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
     const wanted = searchParams.get("filter");
@@ -642,7 +663,37 @@ export default function RegistrationsTable({
     );
   }
 
-  function renderSection(title: string, list: Registration[], smi: boolean, emptyText: string) {
+  function sortList(list: Registration[]): Registration[] {
+    if (sortBy === "registered") return list;
+    const name = (r: Registration) => (r.user?.fullName ?? r.guestName ?? "").toLowerCase();
+    const dept = (r: Registration) =>
+      (r.user?.department ?? r.guestDepartment ?? r.user?.institution ?? r.guestInstitution ?? "").toLowerCase();
+    const moveRank = (r: Registration) => {
+      const who = nextLine(r).who;
+      return who === "admin" ? 0 : who === "student" ? 1 : 2;
+    };
+    const byName = (a: Registration, b: Registration) => name(a).localeCompare(name(b));
+
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case "name":
+          return byName(a, b);
+        case "year":
+          return yearRank(a.user?.year ?? a.guestYear) - yearRank(b.user?.year ?? b.guestYear) || byName(a, b);
+        case "department":
+          return dept(a).localeCompare(dept(b)) || byName(a, b);
+        case "status":
+          return STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || byName(a, b);
+        case "yourMove":
+          return moveRank(a) - moveRank(b) || byName(a, b);
+        default:
+          return 0;
+      }
+    });
+  }
+
+  function renderSection(title: string, unsorted: Registration[], smi: boolean, emptyText: string) {
+    const list = sortList(unsorted);
     return (
       <div className={styles.section}>
         <h2>
@@ -797,6 +848,7 @@ export default function RegistrationsTable({
           </div>
         </div>
 
+        <div className={styles.filterRow}>
         <div className={styles.statusFilters} role="group" aria-label="Show">
           {STATUS_FILTERS.map((f) => {
             const count = registrations.filter((r) => f.match(r.status)).length;
@@ -812,6 +864,18 @@ export default function RegistrationsTable({
               </button>
             );
           })}
+        </div>
+
+          <label className={styles.sortPicker}>
+            <span>Sort by</span>
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}>
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {viewMode === "checklist" && flowTrek && (
