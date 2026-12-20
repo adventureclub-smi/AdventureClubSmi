@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   CheckCircle2,
-  XCircle,
-  MessageCircle,
   Copy,
   Check,
   Link2,
@@ -34,7 +32,7 @@ type WhatsappRegistration = {
 type FilterOption = "all" | "notSent" | "sent" | "joined" | "notJoined";
 
 const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
-  { value: "all", label: "All Approved" },
+  { value: "all", label: "Everyone" },
   { value: "notSent", label: "Invite Not Sent" },
   { value: "sent", label: "Invite Sent" },
   { value: "joined", label: "In Group" },
@@ -250,9 +248,11 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
     <div className={styles.container}>
       <div className={styles.header}>
         <p>
-          Everyone approved for this {noun}: share the WhatsApp group link and
-          keep track of who&apos;s joined.
-          {!isFree && " On a paid trek, the link can only be emailed once someone's initial payment is verified."}
+          {isFree
+            ? `Everyone approved for this ${noun}`
+            : "Everyone whose initial payment is verified"}
+          : share the WhatsApp group link and keep track of who&apos;s joined.
+          {!isFree && " People appear here once their initial payment is verified."}
         </p>
 
         <div className={styles.searchWrap}>
@@ -355,7 +355,7 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
       <div className={styles.stats}>
         <div className={styles.statCard}>
           <h2>{stats.total}</h2>
-          <span>Approved</span>
+          <span>{isFree ? "Approved" : "Paid initial"}</span>
         </div>
 
         <div className={styles.statCard}>
@@ -369,101 +369,74 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
         </div>
       </div>
 
-      <div className={styles.cards}>
+      {/* One compact row per person: who, link emailed, in the group. */}
+      <div className={styles.rows}>
+        <div className={styles.rowHead} aria-hidden="true">
+          <span>Name</span>
+          <span>Link emailed</span>
+          <span>In group</span>
+        </div>
+
         {filtered.length === 0 ? (
-          <div className={styles.empty}>No approved participants found.</div>
+          <div className={styles.empty}>
+            {isFree ? "No approved participants found." : "Nobody's initial payment is verified yet."}
+          </div>
         ) : (
           filtered.map((registration) => {
             const participant =
               registration.user?.fullName ?? registration.guestName ?? "Unknown Participant";
-            const clubId = registration.user?.clubId ?? "Guest";
             const phone = registration.user?.phoneNumber ?? registration.guestPhoneNumber;
             const blocker = inviteBlocker(registration);
+            const sent = !!registration.whatsappInviteSentAt;
+            const joined = registration.whatsappGroupJoined;
 
             return (
-              <div
-                key={registration.id}
-                className={registration.isGuest ? `${styles.card} ${styles.guestCard}` : styles.card}
-              >
-                <div>
-                  <div className={styles.nameRow}>
-                    <h3>{participant}</h3>
+              <div key={registration.id} className={joined ? `${styles.row} ${styles.rowJoined}` : styles.row}>
+                <div className={styles.who}>
+                  <strong>
+                    {participant}
                     {registration.isGuest && <span className={styles.guestBadge}>Guest</span>}
-                    {blocker === "Not paid yet" && <span className={styles.unpaidBadge}>Not paid yet</span>}
-                  </div>
-                  <p>{clubId}</p>
-                  {phone && (
-                    <div className={styles.phoneRow}>
-                      <p className={styles.phoneHint}>{phone}</p>
-                      <button
-                        type="button"
-                        className={styles.copyButton}
-                        onClick={() => copyText(registration.id, phone)}
-                        aria-label="Copy phone number"
-                      >
-                        {copiedId === registration.id ? (
-                          <>
-                            <Check size={12} /> Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} /> Copy
-                          </>
-                        )}
-                      </button>
-                    </div>
+                  </strong>
+                  {phone ? (
+                    <button
+                      type="button"
+                      className={styles.phoneCopy}
+                      onClick={() => copyText(registration.id, phone)}
+                      aria-label={`Copy ${participant}'s number`}
+                    >
+                      {phone}
+                      {copiedId === registration.id ? <Check size={13} /> : <Copy size={13} />}
+                    </button>
+                  ) : (
+                    <span className={styles.noPhone}>No phone</span>
                   )}
                 </div>
 
-                <div className={styles.status}>
-                  <div className={styles.statusRow}>
-                    {registration.whatsappInviteSentAt ? (
-                      <strong className={styles.success}>
-                        <CheckCircle2 size={15} /> Invite Sent
-                      </strong>
-                    ) : (
-                      <strong className={styles.warning}>
-                        <MessageCircle size={15} /> Not Sent
-                      </strong>
-                    )}
+                <div className={styles.inviteCell}>
+                  {sent && <CheckCircle2 size={16} className={styles.sentIcon} aria-label="Link emailed" />}
+                  <button
+                    type="button"
+                    className={sent ? styles.resendButton : styles.emailButton}
+                    disabled={sendingId === registration.id || !groupLink || !!blocker || bulkSending}
+                    title={blocker ?? (!groupLink ? "Save the group link first" : undefined)}
+                    onClick={() => sendInvite(registration.id)}
+                  >
+                    {sendingId === registration.id ? "..." : sent ? "Resend" : "Email"}
+                  </button>
+                </div>
 
-                    <button
-                      className={styles.sendButton}
-                      disabled={sendingId === registration.id || !groupLink || !!blocker || bulkSending}
-                      title={blocker ?? (!groupLink ? "Save the group link first" : undefined)}
-                      onClick={() => sendInvite(registration.id)}
-                    >
-                      {sendingId === registration.id
-                        ? "Sending..."
-                        : registration.whatsappInviteSentAt
-                        ? "Resend"
-                        : "Email Link"}
-                    </button>
-                  </div>
-
-                  <div className={styles.statusRow}>
-                    {registration.whatsappGroupJoined ? (
-                      <strong className={styles.success}>
-                        <CheckCircle2 size={15} /> In Group
-                      </strong>
-                    ) : (
-                      <strong className={styles.warning}>
-                        <XCircle size={15} /> Not Joined Yet
-                      </strong>
-                    )}
-
-                    <button
-                      className={registration.whatsappGroupJoined ? styles.undoButton : styles.sendButton}
-                      disabled={togglingId === registration.id}
-                      onClick={() => toggleJoined(registration.id, registration.whatsappGroupJoined)}
-                    >
-                      {togglingId === registration.id
-                        ? "Updating..."
-                        : registration.whatsappGroupJoined
-                        ? "Undo"
-                        : "Mark Joined"}
-                    </button>
-                  </div>
+                <div className={styles.joinedCell}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={joined}
+                    aria-label={`${participant} is in the group`}
+                    className={joined ? styles.tickOn : styles.tickOff}
+                    disabled={togglingId === registration.id}
+                    onClick={() => toggleJoined(registration.id, joined)}
+                  >
+                    {joined ? <Check size={20} strokeWidth={3} /> : null}
+                  </button>
                 </div>
               </div>
             );

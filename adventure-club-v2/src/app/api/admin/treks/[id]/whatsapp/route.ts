@@ -35,6 +35,11 @@ export async function GET(
       where: {
         trekId: id,
         status: { in: ["APPROVED", "COMPLETED", "MISSED"] },
+        // Paid treks: only people whose initial payment is verified belong
+        // in the group. Free entries: everyone approved.
+        ...(trek.price > 0
+          ? { OR: [{ initialPaymentPaid: true }, { offlinePaymentVerified: true }] }
+          : {}),
       },
       select: {
         id: true,
