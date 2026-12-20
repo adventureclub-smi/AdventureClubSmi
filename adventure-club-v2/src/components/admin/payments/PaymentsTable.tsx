@@ -15,6 +15,8 @@ import {
   Download,
   LayoutGrid,
   Table2,
+  List,
+  ChevronRight,
 } from "lucide-react";
 import styles from "./PaymentsTable.module.scss";
 import PaymentDrawer from "./PaymentDrawer";
@@ -145,6 +147,19 @@ function paymentStage(registration: Registration): PaymentStage {
   return "none";
 }
 
+// Short chip text for the phone-friendly list view.
+function chipTone(text: string): "ok" | "wait" | "bad" | "off" {
+  if (text.startsWith("Paid")) return "ok";
+  if (text === "Didn't Pay" || text === "Pending") return "bad";
+  if (text === "Locked") return "off";
+  return "wait";
+}
+
+const CHIP_TEXT: Record<string, string> = {
+  "Waiting Verification": "Check proof",
+  "Paid At Once": "Paid",
+};
+
 const STAGE_CLASS: Record<PaymentStage, string> = {
   none: "stageNone",
   initial: "stageInitial",
@@ -165,7 +180,7 @@ export default function PaymentsTable({ trekId }: Props) {
     return FILTER_OPTIONS.some((o) => o.value === wanted) ? (wanted as FilterOption) : "all";
   });
   const [sortBy, setSortBy] = useState<SortOption>("nameAsc");
-  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [viewMode, setViewMode] = useState<"list" | "cards" | "table">("list");
   const [selected, setSelected] = useState<Registration | null>(null);
   const [unlockingAll, setUnlockingAll] = useState(false);
   const [unlockStatus, setUnlockStatus] = useState("");
@@ -559,6 +574,13 @@ export default function PaymentsTable({ trekId }: Props) {
         <div className={styles.viewToggle}>
           <button
             type="button"
+            className={viewMode === "list" ? styles.viewActive : ""}
+            onClick={() => setViewMode("list")}
+          >
+            <List size={14} /> List
+          </button>
+          <button
+            type="button"
             className={viewMode === "cards" ? styles.viewActive : ""}
             onClick={() => setViewMode("cards")}
           >
@@ -574,7 +596,7 @@ export default function PaymentsTable({ trekId }: Props) {
         </div>
 
         <button type="button" className={styles.exportButton} onClick={exportToExcel}>
-          <Download size={14} /> Export to Excel
+          <Download size={14} /> <span className={styles.exportLong}>Export to </span>Excel
         </button>
       </div>
 
@@ -654,7 +676,69 @@ export default function PaymentsTable({ trekId }: Props) {
         ))}
       </div>
 
-      {viewMode === "table" ? (
+      {viewMode === "list" ? (
+        filtered.length === 0 ? (
+          <div className={styles.empty}>No participants found.</div>
+        ) : (
+          <ul className={styles.list}>
+            {filtered.map((registration, i) => {
+              const legs: { label: string; text: string }[] = [
+                { label: isSingleInstallment ? "Full" : "Initial", text: paymentStatusText(registration, "initial") },
+                ...(hasSecondInstallment ? [{ label: "Second", text: paymentStatusText(registration, "second") }] : []),
+                ...(!isSingleInstallment ? [{ label: "Final", text: paymentStatusText(registration, "final") }] : []),
+              ];
+
+              return (
+                <li
+                  key={registration.id}
+                  className={`${styles.listRow} ${styles[STAGE_CLASS[paymentStage(registration)]]}`}
+                >
+                  <button
+                    type="button"
+                    className={styles.listMain}
+                    onClick={() => setSelected(registration)}
+                  >
+                    <span className={styles.listNum}>{i + 1}</span>
+                    <span className={styles.listWho}>
+                      <strong>
+                        {registration.user?.fullName ?? registration.guestName ?? "Unknown Participant"}
+                        {registration.hiddenFromPayments && (
+                          <span className={styles.removedTag}>Removed</span>
+                        )}
+                      </strong>
+                      <small>
+                        {registration.user?.clubId ?? "Guest"} · ₹{totalPaidAmount(registration)}
+                      </small>
+                    </span>
+                    <ChevronRight size={18} className={styles.listChevron} />
+                  </button>
+
+                  <div className={styles.chips}>
+                    {legs.map((leg) => (
+                      <span
+                        key={leg.label}
+                        className={`${styles.chip} ${styles[`chip_${chipTone(leg.text)}`]}`}
+                      >
+                        {leg.label}: {CHIP_TEXT[leg.text] ?? leg.text}
+                      </span>
+                    ))}
+                    <button
+                      type="button"
+                      className={`${styles.chip} ${styles.chipButton} ${
+                        registration.bondFormSubmitted ? styles.chip_ok : styles.chip_wait
+                      }`}
+                      title={registration.bondFormSubmitted ? "Tap to undo" : "Tap to mark submitted"}
+                      onClick={() => toggleBondForm(registration.id, registration.bondFormSubmitted)}
+                    >
+                      Bond: {registration.bondFormSubmitted ? "✓ Done" : "Mark done"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : viewMode === "table" ? (
         filtered.length === 0 ? (
           <div className={styles.empty}>No participants found.</div>
         ) : (

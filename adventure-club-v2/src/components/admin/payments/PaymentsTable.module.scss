@@ -637,3 +637,224 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* List view — one compact, tappable row per person (default; built for phones) */
+
+.list {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listRow {
+  background: var(--color-charcoal);
+  border: 1px solid rgba(245, 245, 245, 0.08);
+  border-radius: 12px;
+  padding: 10px 12px 12px;
+  min-width: 0;
+
+  &.stageNone { border-left: 4px solid #ef4444; }
+  &.stageInitial { border-left: 4px solid #a855f7; }
+  &.stageSecond { border-left: 4px solid #f59e0b; }
+  &.stageFinal { border-left: 4px solid #00a073; }
+}
+
+.listMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.listNum {
+  flex: none;
+  width: 24px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.listWho {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 15px;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--color-text-muted);
+    font-size: 12px;
+  }
+}
+
+.listChevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 34px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.chipButton {
+  cursor: pointer;
+  border-style: dashed;
+  border-color: currentColor;
+}
+
+.chip_ok {
+  background: rgba(0, 160, 115, 0.14);
+  color: var(--color-accent);
+}
+
+.chip_wait {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+.chip_bad {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+}
+
+.chip_off {
+  background: rgba(245, 245, 245, 0.06);
+  color: var(--color-text-muted);
+}
+
+/* Phone: tighter header, counts in a small strip, full-width buttons */
+
+@media (max-width: 600px) {
+  .header {
+    margin-bottom: 12px;
+    gap: 10px;
+
+    p {
+      display: none;
+    }
+  }
+
+  .searchWrap {
+    height: 44px;
+  }
+
+  .filterBar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+
+    select {
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+    }
+  }
+
+  .resultCount {
+    order: 4;
+    align-self: center;
+  }
+
+  .viewToggle {
+    grid-column: 1 / -1;
+    order: 3;
+    min-width: 0;
+
+    button {
+      flex: 1;
+      justify-content: center;
+      height: 40px;
+      padding: 0 6px;
+    }
+  }
+
+  .exportButton {
+    order: 5;
+    justify-content: center;
+    height: 42px;
+  }
+
+  .exportLong {
+    display: none;
+  }
+
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .statCard {
+    padding: 10px 8px;
+    border-radius: 12px;
+    text-align: center;
+
+    h2 {
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+
+    span {
+      font-size: 11px;
+    }
+  }
+
+  .bulkActions {
+    gap: 8px;
+    margin-bottom: 12px;
+
+    > button {
+      flex: 1 1 100%;
+      justify-content: center;
+      min-height: 44px;
+    }
+  }
+
+  .legend {
+    gap: 6px 14px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+  }
+
+  .chips {
+    padding-left: 0;
+  }
+}
