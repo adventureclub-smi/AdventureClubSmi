@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { FlagTriangleRight, LayoutGrid, Table2 } from "lucide-react";
+import { Check, Clock, FlagTriangleRight, LayoutGrid, ListChecks, Minus, Table2, TriangleAlert, X } from "lucide-react";
 import styles from "./RegistrationsTable.module.scss";
 import AddParticipantModal from "./AddParticipantModal";
 import RegistrationDrawer from "./RegistrationDrawer";
@@ -12,8 +12,10 @@ import { isSmiInstitution } from "@/lib/institution";
 import { useCountdown } from "@/hooks/useCountdown";
 import {
   registrationFlow,
+  flowStepsFor,
   nextStep,
   type FlowRegistration,
+  type FlowStepState,
   type FlowTrek,
 } from "@/lib/admin-registration-flow";
 
@@ -134,7 +136,7 @@ export default function RegistrationsTable({
   // Status filter — the trek control centre links here with
   // ?filter=waiting so "Approve or reject" opens on just those people.
   const searchParams = useSearchParams();
-  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [viewMode, setViewMode] = useState<"checklist" | "cards" | "table">("checklist");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
     const wanted = searchParams.get("filter");
     return STATUS_FILTERS.some((f) => f.value === wanted) ? (wanted as StatusFilter) : "all";
@@ -583,6 +585,63 @@ export default function RegistrationsTable({
     );
   }
 
+  // Everyone's progress at once: one row per person, one column per step.
+  function renderChecklist(list: Registration[]) {
+    if (!flowTrek) return renderTable(list, true);
+    const columns = flowStepsFor(flowTrek);
+    const icon: Record<FlowStepState, ReactNode> = {
+      done: <Check size={16} strokeWidth={3} />,
+      admin: <TriangleAlert size={15} />,
+      student: <Clock size={15} />,
+      failed: <X size={16} strokeWidth={3} />,
+      locked: <Minus size={14} />,
+      upcoming: <Minus size={14} />,
+    };
+
+    return (
+      <div className={styles.tableWrap}>
+        <table className={styles.checklist}>
+          <thead>
+            <tr>
+              <th className={styles.nameCell}>Name</th>
+              {columns.map((col) => (
+                <th key={col.key}>{col.title}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((registration) => {
+              const steps = registrationFlow(registration as unknown as FlowRegistration, flowTrek);
+              return (
+                <tr
+                  key={registration.id}
+                  className={selectedRegistration?.id === registration.id ? styles.rowSelected : ""}
+                  onClick={() => openDrawer(registration)}
+                >
+                  <td className={styles.nameCell}>
+                    {registration.user?.fullName ?? registration.guestName}
+                    {registration.isGuest && <span className={styles.guestTag}>Guest</span>}
+                  </td>
+                  {columns.map((col) => {
+                    const step = steps.find((st) => st.key === col.key);
+                    const state: FlowStepState = step?.state ?? "upcoming";
+                    return (
+                      <td key={col.key} title={`${col.title}: ${step?.detail ?? ""}`}>
+                        <span className={`${styles.tick} ${styles[`tick_${state}`]}`} aria-label={`${col.title}: ${step?.detail ?? state}`}>
+                          {icon[state]}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   function renderSection(title: string, list: Registration[], smi: boolean, emptyText: string) {
     return (
       <div className={styles.section}>
@@ -592,6 +651,8 @@ export default function RegistrationsTable({
 
         {list.length === 0 ? (
           <p className={styles.empty}>{emptyText}</p>
+        ) : viewMode === "checklist" ? (
+          renderChecklist(list)
         ) : viewMode === "table" ? (
           renderTable(list, smi)
         ) : (
@@ -711,6 +772,14 @@ export default function RegistrationsTable({
           <div className={styles.viewToggle} role="group" aria-label="View">
             <button
               type="button"
+              aria-pressed={viewMode === "checklist"}
+              className={viewMode === "checklist" ? styles.viewActive : ""}
+              onClick={() => setViewMode("checklist")}
+            >
+              <ListChecks size={14} /> Checklist
+            </button>
+            <button
+              type="button"
               aria-pressed={viewMode === "cards"}
               className={viewMode === "cards" ? styles.viewActive : ""}
               onClick={() => setViewMode("cards")}
@@ -744,6 +813,17 @@ export default function RegistrationsTable({
             );
           })}
         </div>
+
+        {viewMode === "checklist" && flowTrek && (
+          <p className={styles.legend}>
+            <span><span className={`${styles.tick} ${styles.tick_done}`}><Check size={12} strokeWidth={3} /></span> Done</span>
+            <span><span className={`${styles.tick} ${styles.tick_admin}`}><TriangleAlert size={11} /></span> Your move</span>
+            <span><span className={`${styles.tick} ${styles.tick_student}`}><Clock size={11} /></span> Waiting on student</span>
+            <span><span className={`${styles.tick} ${styles.tick_failed}`}><X size={12} strokeWidth={3} /></span> Didn&apos;t happen</span>
+            <span><span className={`${styles.tick} ${styles.tick_upcoming}`}><Minus size={11} /></span> Not yet</span>
+            <em>Tap a name to open it.</em>
+          </p>
+        )}
 
         {(waitingCount > 0 || selectedIds.size > 0) && (
           <div className={styles.bulkBar}>

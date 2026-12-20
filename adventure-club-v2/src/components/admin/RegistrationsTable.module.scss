@@ -860,3 +860,93 @@
     min-height: 40px;
   }
 }
+
+/* ---------- checklist view: everyone's progress at once ---------- */
+
+.checklist {
+  th:not(.nameCell),
+  td:not(.nameCell) {
+    text-align: center;
+  }
+
+  th {
+    font-size: 12px;
+  }
+
+  td {
+    padding: 10px 12px;
+  }
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.tick_done {
+  background: rgba(0, 160, 115, 0.18);
+  color: #22c58f;
+}
+
+.tick_admin {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.tick_student {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+.tick_failed {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+.tick_locked,
+.tick_upcoming {
+  color: #555;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tick {
+    width: 20px;
+    height: 20px;
+  }
+
+  em {
+    font-style: normal;
+    color: #777;
+  }
+}
+
+@media (max-width: 700px) {
+  .checklist td {
+    padding: 8px 6px;
+  }
+
+  .checklist th:not(.nameCell) {
+    white-space: normal;
+    min-width: 64px;
+    line-height: 1.2;
+  }
+}
