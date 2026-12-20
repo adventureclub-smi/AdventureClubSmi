@@ -1,3 +1,4 @@
+import { parseCostBreakdown, parseOptionalAmount } from "@/lib/trek-cost";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
@@ -60,6 +61,11 @@ export async function POST(req: Request) {
       reimbursementOffered,
       expectedReimbursementMin,
       expectedReimbursementMax,
+
+      // Cost breakdown
+      costBreakdown,
+      clubCoverMin,
+      clubCoverMax,
 
       // Transport
       transportIncluded,
@@ -200,6 +206,14 @@ export async function POST(req: Request) {
           expectedReimbursementMax !== undefined && expectedReimbursementMax !== null
             ? Number(expectedReimbursementMax)
             : null,
+
+        // -------------------------
+        // Cost breakdown
+        // -------------------------
+
+        costBreakdown: parseCostBreakdown(costBreakdown),
+        clubCoverMin: parseOptionalAmount(clubCoverMin),
+        clubCoverMax: parseOptionalAmount(clubCoverMax),
 
         // -------------------------
         // Transport

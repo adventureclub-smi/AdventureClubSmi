@@ -212,3 +212,73 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* ---------- cost breakdown ---------- */
+
+.costRows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.costRow {
+  display: grid;
+  grid-template-columns: 130px 1fr 44px;
+  gap: 10px;
+  align-items: center;
+}
+
+.costRow input {
+  min-width: 0;
+}
+
+.costRemove {
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.costRemove:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.costAdd {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px dashed rgba(0, 160, 115, 0.6);
+  border-radius: 10px;
+  background: transparent;
+  color: #00c08b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.costTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(0, 160, 115, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.costTotal strong {
+  color: #fff;
+  font-size: 18px;
+}
+
+@media (max-width: 520px) {
+  .costRow {
+    grid-template-columns: 96px 1fr 44px;
+    gap: 8px;
+  }
+}

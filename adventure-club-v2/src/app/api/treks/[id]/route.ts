@@ -1,3 +1,4 @@
+import { parseCostBreakdown, parseOptionalAmount } from "@/lib/trek-cost";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
@@ -170,6 +171,15 @@ export async function PUT(
           body.expectedReimbursementMax !== undefined && body.expectedReimbursementMax !== null
             ? Number(body.expectedReimbursementMax)
             : null,
+
+        // Cost breakdown (only touched when the form sends it)
+        ...(body.costBreakdown !== undefined
+          ? {
+              costBreakdown: parseCostBreakdown(body.costBreakdown),
+              clubCoverMin: parseOptionalAmount(body.clubCoverMin),
+              clubCoverMax: parseOptionalAmount(body.clubCoverMax),
+            }
+          : {}),
       },
     });
 

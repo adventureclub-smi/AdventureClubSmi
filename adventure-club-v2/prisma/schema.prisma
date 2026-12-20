@@ -159,6 +159,13 @@ model User {
   govtIdVerifiedAt DateTime?
 }
 
+// One line of a trek's cost breakdown.
+type TrekCostItem {
+  label String
+
+  amount Int
+}
+
 model Trek {
   id String @id @default(auto()) @map("_id") @db.ObjectId
 
@@ -307,6 +314,15 @@ model Trek {
   expectedReimbursementMin Int?
 
   expectedReimbursementMax Int?
+
+  // Cost breakdown shown on the trek page (e.g. "₹700 · Bus, 2 days").
+  // Purely informational: what students pay is still `price`.
+  costBreakdown TrekCostItem[]
+
+  // What the club pays per person on top, shown as a range ("₹500–₹600").
+  clubCoverMin Int?
+
+  clubCoverMax Int?
 
   // =========================
 

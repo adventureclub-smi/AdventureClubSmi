@@ -478,3 +478,82 @@
   background: rgba(245, 245, 245, 0.12);
   border-color: rgba(0, 160, 115, 0.4);
 }
+/* ---------- cost breakdown in the price card ---------- */
+
+.costBreakdown {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.8);
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+  }
+
+  li strong {
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.costLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+
+  strong {
+    white-space: nowrap;
+  }
+}
+
+.costClub strong {
+  color: #7dd3fc;
+}
+
+.costPay {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 16px;
+  font-weight: 600;
+
+  strong {
+    color: #00c08b;
+    font-size: 18px;
+  }
+}
+
+.costRefund {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+
+  strong {
+    color: #00c08b;
+  }
+}

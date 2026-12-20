@@ -55,6 +55,9 @@ type Trek = {
   reimbursementOffered?: boolean;
   expectedReimbursementMin?: number | null;
   expectedReimbursementMax?: number | null;
+  costBreakdown?: { label: string; amount: number }[] | null;
+  clubCoverMin?: number | null;
+  clubCoverMax?: number | null;
   transportIncluded?: boolean;
   bonfireIncluded?: boolean;
   campNights?: number;
@@ -198,6 +201,17 @@ export default function TrekDetails({
     setLoading(false);
   }
 
+
+  // Cost breakdown (set on the trek form). Ranges print as "500–600", or a
+  // single number when only one end is set.
+  const costItems = trek.costBreakdown ?? [];
+  const costTotal = costItems.reduce((sum, item) => sum + item.amount, 0);
+  const range = (min?: number | null, max?: number | null) =>
+    min != null && max != null && min !== max ? `${min}–${max}` : (min ?? max)?.toString() ?? null;
+  const clubCover = range(trek.clubCoverMin, trek.clubCoverMax);
+  const refundRange = trek.reimbursementOffered
+    ? range(trek.expectedReimbursementMin, trek.expectedReimbursementMax)
+    : null;
   return (
     <>
       <section className={styles.hero}>
@@ -314,7 +328,41 @@ export default function TrekDetails({
             </div>
           )}
 
-          {trek.reimbursementOffered &&
+          {costItems.length > 0 && (
+            <div className={styles.costBreakdown}>
+              <h4>Where your money goes</h4>
+              <ul>
+                {costItems.map((item, i) => (
+                  <li key={i}>
+                    <span>{item.label}</span>
+                    <strong>₹{item.amount}</strong>
+                  </li>
+                ))}
+              </ul>
+              <div className={styles.costLine}>
+                <span>Total cost per person</span>
+                <strong>₹{costTotal}</strong>
+              </div>
+              {clubCover && (
+                <div className={`${styles.costLine} ${styles.costClub}`}>
+                  <span>Club covers</span>
+                  <strong>− ₹{clubCover}</strong>
+                </div>
+              )}
+              <div className={`${styles.costLine} ${styles.costPay}`}>
+                <span>You pay</span>
+                <strong>{isFree ? "Free" : `₹${trek.price}`}</strong>
+              </div>
+              {refundRange && (
+                <div className={`${styles.costLine} ${styles.costRefund}`}>
+                  <span>Refunded later (college reimbursement)</span>
+                  <strong>₹{refundRange}</strong>
+                </div>
+              )}
+            </div>
+          )}
+
+          {costItems.length === 0 && trek.reimbursementOffered &&
             (trek.expectedReimbursementMin != null || trek.expectedReimbursementMax != null) && (
             <div className={styles.reimbursementNote}>
               <Wallet size={14} />

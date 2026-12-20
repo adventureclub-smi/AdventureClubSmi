@@ -41,6 +41,9 @@ type FormState = {
   reimbursementOffered: boolean;
   expectedReimbursementMin: string;
   expectedReimbursementMax: string;
+  costBreakdown: { label: string; amount: string }[];
+  clubCoverMin: string;
+  clubCoverMax: string;
   transportIncluded: boolean;
   bonfireIncluded: boolean;
 };
@@ -76,6 +79,9 @@ const emptyForm: FormState = {
   reimbursementOffered: false,
   expectedReimbursementMin: "",
   expectedReimbursementMax: "",
+  costBreakdown: [],
+  clubCoverMin: "",
+  clubCoverMax: "",
   transportIncluded: false,
   bonfireIncluded: false,
 };
@@ -107,6 +113,23 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
   const [preview, setPreview] = useState("");
 
   const [form, setForm] = useState<FormState>(emptyForm);
+
+  const costTotal = form.costBreakdown.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+  function addCostItem() {
+    setForm((f) => ({ ...f, costBreakdown: [...f.costBreakdown, { label: "", amount: "" }] }));
+  }
+
+  function updateCostItem(index: number, patch: Partial<{ label: string; amount: string }>) {
+    setForm((f) => ({
+      ...f,
+      costBreakdown: f.costBreakdown.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    }));
+  }
+
+  function removeCostItem(index: number) {
+    setForm((f) => ({ ...f, costBreakdown: f.costBreakdown.filter((_, i) => i !== index) }));
+  }
 
   useEffect(() => {
     if (!trekId) return;
@@ -153,6 +176,12 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
             trek.expectedReimbursementMin != null ? String(trek.expectedReimbursementMin) : "",
           expectedReimbursementMax:
             trek.expectedReimbursementMax != null ? String(trek.expectedReimbursementMax) : "",
+          costBreakdown: (trek.costBreakdown ?? []).map((item: { label: string; amount: number }) => ({
+            label: item.label,
+            amount: String(item.amount),
+          })),
+          clubCoverMin: trek.clubCoverMin != null ? String(trek.clubCoverMin) : "",
+          clubCoverMax: trek.clubCoverMax != null ? String(trek.clubCoverMax) : "",
           transportIncluded: trek.transportIncluded ?? false,
           bonfireIncluded: trek.bonfireIncluded ?? false,
         });
@@ -259,6 +288,11 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
         form.expectedReimbursementMin !== "" ? Number(form.expectedReimbursementMin) : null,
       expectedReimbursementMax:
         form.expectedReimbursementMax !== "" ? Number(form.expectedReimbursementMax) : null,
+      costBreakdown: form.costBreakdown
+        .filter((item) => item.label.trim() && item.amount !== "")
+        .map((item) => ({ label: item.label.trim(), amount: Number(item.amount) })),
+      clubCoverMin: form.clubCoverMin !== "" ? Number(form.clubCoverMin) : null,
+      clubCoverMax: form.clubCoverMax !== "" ? Number(form.clubCoverMax) : null,
       countsAsPeak: form.countsAsPeak,
       isTest: form.isTest,
       testVisibleToUserIds: form.isTest ? form.testVisibleToUserIds : [],
@@ -681,6 +715,98 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
             />
             This trek has a bonfire night
           </label>
+        </div>
+
+        <div className={styles.section}>
+          <div className={styles.sectionLabel}>Cost Breakdown</div>
+          <p className={styles.sectionHint}>
+            Optional. Shows students where their money goes, under the price on
+            the trek page. Add one line per cost; the total adds itself up.
+            What students actually pay is still the Price above.
+          </p>
+
+          <div className={styles.costRows}>
+            {form.costBreakdown.map((item, i) => (
+              <div key={i} className={styles.costRow}>
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  placeholder="₹ amount"
+                  aria-label={`Cost ${i + 1} amount`}
+                  value={item.amount}
+                  onChange={(e) => updateCostItem(i, { amount: e.target.value })}
+                />
+                <input
+                  type="text"
+                  placeholder="What it's for, e.g. Bus (2 days)"
+                  aria-label={`Cost ${i + 1} description`}
+                  maxLength={80}
+                  value={item.label}
+                  onChange={(e) => updateCostItem(i, { label: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className={styles.costRemove}
+                  onClick={() => removeCostItem(i)}
+                  aria-label={`Remove cost ${i + 1}`}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+
+            <button type="button" className={styles.costAdd} onClick={addCostItem}>
+              + Add a cost
+            </button>
+          </div>
+
+          {form.costBreakdown.length > 0 && (
+            <>
+              <div className={styles.costTotal}>
+                <span>Total cost per person</span>
+                <strong>₹{costTotal}</strong>
+              </div>
+
+              <div className={styles.sectionGrid}>
+                <label className={styles.field}>
+                  <span>Club covers per person, from (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    name="clubCoverMin"
+                    placeholder="e.g. 500"
+                    value={form.clubCoverMin}
+                    onChange={handleChange}
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span>Club covers per person, up to (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    name="clubCoverMax"
+                    placeholder="e.g. 600 (or leave blank)"
+                    value={form.clubCoverMax}
+                    onChange={handleChange}
+                  />
+                </label>
+              </div>
+
+              <p className={styles.sectionHint}>
+                Students will see: total ₹{costTotal}
+                {form.clubCoverMin || form.clubCoverMax
+                  ? `, club covers ₹${[form.clubCoverMin, form.clubCoverMax].filter(Boolean).join("–")}`
+                  : ""}
+                , you pay ₹{form.price || 0}
+                {form.reimbursementOffered && (form.expectedReimbursementMin || form.expectedReimbursementMax)
+                  ? `, ₹${[form.expectedReimbursementMin, form.expectedReimbursementMax].filter(Boolean).join("–")} refunded later (from College Reimbursement below)`
+                  : ""}
+                .
+              </p>
+            </>
+          )}
         </div>
 
         <div className={styles.section}>
