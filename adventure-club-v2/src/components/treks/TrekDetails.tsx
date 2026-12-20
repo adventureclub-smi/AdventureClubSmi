@@ -207,7 +207,11 @@ export default function TrekDetails({
   const costItems = trek.costBreakdown ?? [];
   const costTotal = costItems.reduce((sum, item) => sum + item.amount, 0);
   const range = (min?: number | null, max?: number | null) =>
-    min != null && max != null && min !== max ? `${min}–${max}` : (min ?? max)?.toString() ?? null;
+    min != null && max != null && min !== max
+      ? `₹${min} – ₹${max}`
+      : min != null || max != null
+      ? `₹${min ?? max}`
+      : null;
   const clubCover = range(trek.clubCoverMin, trek.clubCoverMax);
   const refundRange = trek.reimbursementOffered
     ? range(trek.expectedReimbursementMin, trek.expectedReimbursementMax)
@@ -345,8 +349,8 @@ export default function TrekDetails({
               </div>
               {clubCover && (
                 <div className={`${styles.costLine} ${styles.costClub}`}>
-                  <span>Club covers</span>
-                  <strong>− ₹{clubCover}</strong>
+                  <span>Total club covers (per person)</span>
+                  <strong>− {clubCover}</strong>
                 </div>
               )}
               <div className={`${styles.costLine} ${styles.costPay}`}>
@@ -356,7 +360,7 @@ export default function TrekDetails({
               {refundRange && (
                 <div className={`${styles.costLine} ${styles.costRefund}`}>
                   <span>Refunded later (college reimbursement)</span>
-                  <strong>₹{refundRange}</strong>
+                  <strong>{refundRange}</strong>
                 </div>
               )}
             </div>

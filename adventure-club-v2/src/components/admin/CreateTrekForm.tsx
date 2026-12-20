@@ -770,7 +770,7 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
 
               <div className={styles.sectionGrid}>
                 <label className={styles.field}>
-                  <span>Club covers per person, from (₹)</span>
+                  <span>Total club covers per person, from (₹)</span>
                   <input
                     type="number"
                     min="0"
@@ -782,7 +782,7 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
                 </label>
 
                 <label className={styles.field}>
-                  <span>Club covers per person, up to (₹)</span>
+                  <span>Total club covers per person, up to (₹)</span>
                   <input
                     type="number"
                     min="0"
@@ -797,7 +797,7 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
               <p className={styles.sectionHint}>
                 Students will see: total ₹{costTotal}
                 {form.clubCoverMin || form.clubCoverMax
-                  ? `, club covers ₹${[form.clubCoverMin, form.clubCoverMax].filter(Boolean).join("–")}`
+                  ? `, total club covers ${[form.clubCoverMin, form.clubCoverMax].filter(Boolean).map((n) => `₹${n}`).join(" – ")}`
                   : ""}
                 , you pay ₹{form.price || 0}
                 {form.reimbursementOffered && (form.expectedReimbursementMin || form.expectedReimbursementMax)
