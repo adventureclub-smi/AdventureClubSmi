@@ -189,6 +189,17 @@
   color: rgba(255,255,255,.8);
 }
 
+// The chosen status stands out; the others fade back so it's obvious which
+// one will be saved.
+.quickActions[data-has-choice="true"] button[aria-pressed="false"] {
+  opacity: 0.45;
+}
+
+.quickActions button[aria-pressed="true"] {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 .approve {
   background: linear-gradient(135deg,#008862,#00a073);
 }
@@ -468,6 +479,41 @@
 
   .header h2 {
     font-size: 21px;
+  }
+
+  // On a phone the four big status bars filled a whole screen; as a 2x2
+  // grid they fit in one glance, and the highlighted one *is* the status,
+  // so the separate "Current Status" card is dropped here.
+  .statusCard {
+    display: none;
+  }
+
+  .quickActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .quickActions button {
+    padding: 12px;
+    gap: 0;
+    min-height: 56px;
+    justify-content: center;
+    text-align: center;
+    font-size: 0; // hides the emoji dot; the colour already says it
+    border-radius: 12px;
+  }
+
+  .quickActions button:hover {
+    transform: none;
+  }
+
+  .quickActions strong {
+    font-size: 15px;
+  }
+
+  .quickActions small {
+    display: none;
   }
 
   .label {

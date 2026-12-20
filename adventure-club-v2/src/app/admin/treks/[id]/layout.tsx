@@ -60,7 +60,6 @@ export default async function TrekLayout({
   const tabs = [
     { title: "Overview", href: `/admin/treks/${id}` },
     { title: "Registrations", href: `/admin/treks/${id}/registrations` },
-    { title: "Notify List", href: `/admin/treks/${id}/notify-list` },
     ...(isFreeEntry
       ? [{ title: "WhatsApp", href: `/admin/treks/${id}/whatsapp` }]
       : [
@@ -75,6 +74,7 @@ export default async function TrekLayout({
     { title: "Finance", href: `/admin/treks/${id}/finance` },
     { title: "Gallery", href: `/admin/treks/${id}/gallery` },
     { title: "Reports", href: `/admin/treks/${id}/reports` },
+    { title: "Notify List", href: `/admin/treks/${id}/notify-list` },
   ].filter((tab) => !allowedTabs || allowedTabs.includes(tab.title));
 
   return (

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { FlagTriangleRight } from "lucide-react";
+import { FlagTriangleRight, LayoutGrid, Table2 } from "lucide-react";
 import styles from "./RegistrationsTable.module.scss";
 import AddParticipantModal from "./AddParticipantModal";
 import RegistrationDrawer from "./RegistrationDrawer";
@@ -10,6 +10,12 @@ import StatusBadge from "@/components/dashboard/shared/StatusBadge";
 import { getPaymentBadge } from "@/lib/registration-journey";
 import { isSmiInstitution } from "@/lib/institution";
 import { useCountdown } from "@/hooks/useCountdown";
+import {
+  registrationFlow,
+  nextStep,
+  type FlowRegistration,
+  type FlowTrek,
+} from "@/lib/admin-registration-flow";
 
 // Admins asked to see exactly when someone signed up (down to the second),
 // not just the date — useful for sorting out disputes about who registered
@@ -45,6 +51,17 @@ function PaymentDeadlineCountdown({ deadline }: { deadline: string }) {
 }
 
 type StatusFilter = "all" | "waiting" | "approved" | "out";
+
+// Plain words instead of the database's ALL-CAPS status codes.
+const STATUS_WORDS: Record<string, string> = {
+  WAITING: "Waiting",
+  APPROVED: "Approved",
+  WAITLIST: "Waitlist",
+  REJECTED: "Rejected",
+  TIMED_OUT: "Timed out",
+  COMPLETED: "Completed",
+  MISSED: "Missed",
+};
 
 const STATUS_FILTERS: { value: StatusFilter; label: string; match: (status: string) => boolean }[] = [
   { value: "all", label: "Everyone", match: () => true },
@@ -117,6 +134,7 @@ export default function RegistrationsTable({
   // Status filter — the trek control centre links here with
   // ?filter=waiting so "Approve or reject" opens on just those people.
   const searchParams = useSearchParams();
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
     const wanted = searchParams.get("filter");
     return STATUS_FILTERS.some((f) => f.value === wanted) ? (wanted as StatusFilter) : "all";
@@ -403,67 +421,251 @@ export default function RegistrationsTable({
     );
   }
 
+  const flowTrek: FlowTrek | null =
+    trekPrice !== null && trekDate
+      ? {
+          id: trekId,
+          price: trekPrice,
+          installments: trekInstallments,
+          type: trekType ?? "TREK",
+          activityType: trekActivityType,
+          date: trekDate,
+        }
+      : null;
+
+  const waitingCount = registrations.filter((r) => r.status === "WAITING").length;
+
+  // One plain line per person: what happens next, and whose move it is —
+  // the same wording as the drawer and the trek Overview.
+  function nextLine(registration: Registration): { text: string; who: "admin" | "student" | "none" } {
+    if (!flowTrek) return { text: "", who: "none" };
+    const steps = registrationFlow(registration as unknown as FlowRegistration, flowTrek);
+    const failed = steps.find((st) => st.key === "request" && st.state === "failed");
+    if (failed) return { text: failed.detail, who: "none" };
+    const next = nextStep(steps);
+    if (!next) return { text: "All done", who: "none" };
+    return {
+      text: next.key === "request" ? next.detail : `${next.title}: ${next.detail.toLowerCase()}`,
+      who: next.state === "admin" ? "admin" : "student",
+    };
+  }
+
+  function detailLine(registration: Registration, smi: boolean) {
+    const parts = smi
+      ? [registration.user?.department ?? registration.guestDepartment, registration.user?.year ?? registration.guestYear]
+      : [registration.user?.institution ?? registration.guestInstitution, registration.user?.department ?? registration.guestDepartment];
+    return parts.filter(Boolean).join(" · ");
+  }
+
+  function renderCard(registration: Registration, index: number, smi: boolean) {
+    const next = nextLine(registration);
+    const paymentBadge =
+      registration.status === "APPROVED" && !isFreeEntry ? getPaymentBadge({ ...registration, payments: [] }) : null;
+
+    return (
+      <div
+        key={registration.id}
+        className={`${styles.card} ${selectedRegistration?.id === registration.id ? styles.selected : ""}`}
+        onClick={() => openDrawer(registration)}
+      >
+        <div className={styles.left}>
+          {registration.status === "WAITING" && (
+            <input
+              type="checkbox"
+              className={styles.checkbox}
+              aria-label="Select for bulk approve"
+              checked={selectedIds.has(registration.id)}
+              onClick={(e) => toggleSelected(registration.id, e)}
+              onChange={() => {}}
+            />
+          )}
+
+          <div className={styles.number}>{index + 1}</div>
+
+          <div>
+            <h3>
+              {registration.user?.fullName ?? registration.guestName}
+              {registration.isGuest && <span className={styles.guestTag}>Guest</span>}
+            </h3>
+
+            <p>
+              {registration.user?.clubId ?? registration.guestRollNo}
+              {detailLine(registration, smi) ? ` · ${detailLine(registration, smi)}` : ""}
+            </p>
+
+            <p>{registration.user?.phoneNumber ?? registration.guestPhoneNumber}</p>
+
+            <p className={styles.registeredAt}>Registered: {formatRegisteredAt(registration.createdAt)}</p>
+          </div>
+        </div>
+
+        <div className={styles.right}>
+          <span className={`${styles.badge} ${styles[registration.status.toLowerCase().replace(/\s/g, "")] || ""}`}>
+            {STATUS_WORDS[registration.status] ?? registration.status}
+          </span>
+
+          {paymentBadge && <StatusBadge text={paymentBadge.text} tone={paymentBadge.tone} />}
+
+          {paymentBadge?.text === "Payment Pending" && registration.initialPaymentDeadline && (
+            <PaymentDeadlineCountdown deadline={registration.initialPaymentDeadline} />
+          )}
+
+          {next.text && (
+            <span className={next.who === "admin" ? styles.nextAdmin : styles.nextOther}>
+              {next.who === "admin" ? "Your move: " : next.who === "student" ? "Next: " : ""}
+              {next.text}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderTable(list: Registration[], smi: boolean) {
+    return (
+      <div className={styles.tableWrap}>
+        <table>
+          <thead>
+            <tr>
+              <th aria-label="Select" />
+              <th>#</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Next step</th>
+              <th>Club ID</th>
+              <th>{smi ? "Department · Year" : "College · Department"}</th>
+              <th>Phone</th>
+              <th>Registered</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((registration, i) => {
+              const next = nextLine(registration);
+              return (
+                <tr
+                  key={registration.id}
+                  className={selectedRegistration?.id === registration.id ? styles.rowSelected : ""}
+                  onClick={() => openDrawer(registration)}
+                >
+                  <td>
+                    {registration.status === "WAITING" && (
+                      <input
+                        type="checkbox"
+                        className={styles.checkbox}
+                        aria-label="Select for bulk approve"
+                        checked={selectedIds.has(registration.id)}
+                        onClick={(e) => toggleSelected(registration.id, e)}
+                        onChange={() => {}}
+                      />
+                    )}
+                  </td>
+                  <td>{i + 1}</td>
+                  <td className={styles.nameCell}>
+                    {registration.user?.fullName ?? registration.guestName}
+                    {registration.isGuest && <span className={styles.guestTag}>Guest</span>}
+                  </td>
+                  <td>
+                    <span className={`${styles.badge} ${styles[registration.status.toLowerCase().replace(/\s/g, "")] || ""}`}>
+                      {STATUS_WORDS[registration.status] ?? registration.status}
+                    </span>
+                  </td>
+                  <td className={next.who === "admin" ? styles.nextAdmin : styles.nextOther}>{next.text || "-"}</td>
+                  <td>{registration.user?.clubId ?? registration.guestRollNo ?? "-"}</td>
+                  <td>{detailLine(registration, smi) || "-"}</td>
+                  <td>{registration.user?.phoneNumber ?? registration.guestPhoneNumber ?? "-"}</td>
+                  <td className={styles.registeredCell}>{formatRegisteredAt(registration.createdAt)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  function renderSection(title: string, list: Registration[], smi: boolean, emptyText: string) {
+    return (
+      <div className={styles.section}>
+        <h2>
+          {title} <span className={styles.sectionCount}>{list.length}</span>
+        </h2>
+
+        {list.length === 0 ? (
+          <p className={styles.empty}>{emptyText}</p>
+        ) : viewMode === "table" ? (
+          renderTable(list, smi)
+        ) : (
+          list.map((registration, index) => renderCard(registration, index, smi))
+        )}
+      </div>
+    );
+  }
+
+  const modeLabel: Record<RegistrationMode, string> = {
+    auto: "following the countdown",
+    open: "open",
+    closed: "closed",
+    core: "open for core members only",
+  };
+
   return (
     <>
       <div className={styles.container}>
         <div className={styles.topBar}>
           <div>
             <h1>Registrations</h1>
-
             <p>
-              {registrations.length} Participants
+              {registrations.length} registered
+              {waitingCount > 0 ? ` · ${waitingCount} waiting for you` : ""}
             </p>
           </div>
 
-          <div className={styles.topBarActions}>
+          <button className={styles.addButton} onClick={() => setShowAddParticipant(true)}>
+            + Add participant
+          </button>
+        </div>
+
+        {/* Things you set once per trek, folded away so the list comes first. */}
+        <details className={styles.settings}>
+          <summary>
+            <span>Registration settings</span>
+            <small>Registrations: {modeLabel[registrationMode]}</small>
+          </summary>
+
+          <div className={styles.settingsBody}>
+            <p className={styles.settingsHint}>Who can register right now</p>
             <div className={styles.registrationModeGroup}>
               <button
-                className={
-                  registrationMode === "auto"
-                    ? styles.modeButtonActiveAuto
-                    : styles.modeButton
-                }
+                className={registrationMode === "auto" ? styles.modeButtonActiveAuto : styles.modeButton}
                 onClick={() => setRegistrationMode("auto")}
                 disabled={togglingStatus || registrationMode === "auto"}
               >
-                Follow Countdown
+                Follow countdown
               </button>
 
               <button
-                className={
-                  registrationMode === "open"
-                    ? styles.modeButtonActiveOpen
-                    : styles.modeButton
-                }
+                className={registrationMode === "open" ? styles.modeButtonActiveOpen : styles.modeButton}
                 onClick={() => setRegistrationMode("open")}
                 disabled={togglingStatus || registrationMode === "open"}
               >
-                Open Registrations
+                Open
               </button>
 
               <button
-                className={
-                  registrationMode === "closed"
-                    ? styles.modeButtonActiveClosed
-                    : styles.modeButton
-                }
+                className={registrationMode === "closed" ? styles.modeButtonActiveClosed : styles.modeButton}
                 onClick={() => setRegistrationMode("closed")}
                 disabled={togglingStatus || registrationMode === "closed"}
               >
-                Close Registrations
+                Closed
               </button>
 
               <button
-                className={
-                  registrationMode === "core"
-                    ? styles.modeButtonActiveCore
-                    : styles.modeButton
-                }
+                className={registrationMode === "core" ? styles.modeButtonActiveCore : styles.modeButton}
                 onClick={() => setRegistrationMode("core")}
                 disabled={togglingStatus || registrationMode === "core"}
                 title="Only club roles other than Member, Registered Member, Participant, and Pending can register while this is active"
               >
-                Open for Core Members
+                Core members only
               </button>
             </div>
 
@@ -474,7 +676,7 @@ export default function RegistrationsTable({
                 disabled={sendingReminder}
                 title="Emails everyone approved for this trek who hasn't paid their initial payment yet"
               >
-                {sendingReminder ? "Sending..." : "Send Payment Reminder"}
+                {sendingReminder ? "Sending..." : "Email a payment reminder to everyone who hasn't paid"}
               </button>
             )}
 
@@ -493,28 +695,38 @@ export default function RegistrationsTable({
                   : `Mark ${activityNounCap} Completed`}
               </button>
             )}
+          </div>
+        </details>
 
+        {completeStatus && <p className={styles.completeStatus}>{completeStatus}</p>}
+
+        <div className={styles.toolbar}>
+          <input
+            className={styles.search}
+            placeholder="Search name, club ID or phone"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <div className={styles.viewToggle} role="group" aria-label="View">
             <button
-              className={styles.addButton}
-              onClick={() =>
-                setShowAddParticipant(true)
-              }
+              type="button"
+              aria-pressed={viewMode === "cards"}
+              className={viewMode === "cards" ? styles.viewActive : ""}
+              onClick={() => setViewMode("cards")}
             >
-              + Add Participant
+              <LayoutGrid size={14} /> Cards
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "table"}
+              className={viewMode === "table" ? styles.viewActive : ""}
+              onClick={() => setViewMode("table")}
+            >
+              <Table2 size={14} /> Table
             </button>
           </div>
-
-          {completeStatus && <p className={styles.completeStatus}>{completeStatus}</p>}
         </div>
-
-        <input
-          className={styles.search}
-          placeholder="Search by Name / Club ID / Phone"
-          value={search}
-          onChange={(e) =>
-            setSearch(e.target.value)
-          }
-        />
 
         <div className={styles.statusFilters} role="group" aria-label="Show">
           {STATUS_FILTERS.map((f) => {
@@ -533,291 +745,70 @@ export default function RegistrationsTable({
           })}
         </div>
 
-        <div className={styles.bulkBar}>
-          <button
-            type="button"
-            className={styles.bulkSelectAllButton}
-            onClick={selectAllWaiting}
-          >
-            Select All Waiting
-          </button>
-
-          {selectedIds.size > 0 && (
-            <>
-              <span className={styles.bulkCount}>
-                {selectedIds.size} selected
-              </span>
-
-              <div className={styles.bulkDeadlineGroup}>
-                {[
-                  { value: "1", label: "1 Day" },
-                  { value: "2", label: "2 Days" },
-                  { value: "3", label: "3 Days" },
-                  { value: "7", label: "7 Days" },
-                  { value: "0", label: "Always Open" },
-                ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={
-                      bulkDeadline === opt.value ? styles.bulkDeadlineActive : ""
-                    }
-                    onClick={() => setBulkDeadline(opt.value)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className={styles.bulkApproveButton}
-                onClick={bulkApprove}
-                disabled={bulkApproving}
-              >
-                {bulkApproving
-                  ? "Approving..."
-                  : `Approve ${selectedIds.size}`}
+        {(waitingCount > 0 || selectedIds.size > 0) && (
+          <div className={styles.bulkBar}>
+            {selectedIds.size === 0 ? (
+              <button type="button" className={styles.bulkSelectAllButton} onClick={selectAllWaiting}>
+                Select all {waitingCount} waiting to approve together
               </button>
+            ) : (
+              <>
+                <span className={styles.bulkCount}>{selectedIds.size} selected · days they get to pay:</span>
 
-              <button
-                type="button"
-                className={styles.bulkClearButton}
-                onClick={clearSelection}
-              >
-                Clear
-              </button>
-            </>
-          )}
-        </div>
+                <div className={styles.bulkDeadlineGroup}>
+                  {[
+                    { value: "1", label: "1 Day" },
+                    { value: "2", label: "2 Days" },
+                    { value: "3", label: "3 Days" },
+                    { value: "7", label: "7 Days" },
+                    { value: "0", label: "Always Open" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={bulkDeadline === opt.value ? styles.bulkDeadlineActive : ""}
+                      onClick={() => setBulkDeadline(opt.value)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button type="button" className={styles.bulkApproveButton} onClick={bulkApprove} disabled={bulkApproving}>
+                  {bulkApproving ? "Approving..." : `Approve ${selectedIds.size}`}
+                </button>
+
+                <button type="button" className={styles.bulkClearButton} onClick={clearSelection}>
+                  Clear
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         <AddParticipantModal
           trekId={trekId}
           open={showAddParticipant}
-          onClose={() =>
-            setShowAddParticipant(false)
-          }
+          onClose={() => setShowAddParticipant(false)}
           onAdded={fetchRegistrations}
         />
 
         <RegistrationDrawer
           open={drawerOpen}
           registration={selectedRegistration}
-          onClose={() =>
-            setDrawerOpen(false)
-          }
+          onClose={() => setDrawerOpen(false)}
           onRefresh={fetchRegistrations}
           isFreeEntry={isFreeEntry}
           isWorkshop={isWorkshop}
           trekTitle={trekTitle}
           trekDestination={trekDestination}
           trekDate={trekDate}
-          flowTrek={
-            trekPrice !== null && trekDate
-              ? {
-                  id: trekId,
-                  price: trekPrice,
-                  installments: trekInstallments,
-                  type: trekType ?? "TREK",
-                  activityType: trekActivityType,
-                  date: trekDate,
-                }
-              : null
-          }
+          flowTrek={flowTrek}
         />
 
-                {/* SMI Students */}
-
-        <div className={styles.section}>
-          <h2>SMI Students</h2>
-
-          {smiStudents.length === 0 ? (
-            <p className={styles.empty}>
-              No SMI students registered.
-            </p>
-          ) : (
-            smiStudents.map((registration, index) => (
-              <div
-                key={registration.id}
-                className={`${styles.card} ${
-                  selectedRegistration?.id ===
-                  registration.id
-                    ? styles.selected
-                    : ""
-                }`}
-                onClick={() =>
-                  openDrawer(registration)
-                }
-              >
-                <div className={styles.left}>
-                  <input
-                    type="checkbox"
-                    className={styles.checkbox}
-                    checked={selectedIds.has(registration.id)}
-                    onClick={(e) => toggleSelected(registration.id, e)}
-                    onChange={() => {}}
-                  />
-
-                  <div className={styles.number}>
-                    {index + 1}
-                  </div>
-
-                  <div>
-                    <h3>
-                      {registration.user?.fullName ?? registration.guestName}
-                      {registration.isGuest && (
-                        <span className={styles.guestTag}>Guest</span>
-                      )}
-                    </h3>
-
-                    <p>{registration.user?.clubId ?? registration.guestRollNo}</p>
-
-                    <p>{registration.user?.department ?? registration.guestDepartment}</p>
-
-                    <p>{registration.user?.year ?? registration.guestYear}</p>
-
-                    <p>{registration.user?.phoneNumber ?? registration.guestPhoneNumber}</p>
-
-                    <p className={styles.registeredAt}>
-                      Registered: {formatRegisteredAt(registration.createdAt)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className={styles.right}>
-                  <span
-                    className={`${styles.badge} ${
-                      styles[
-                        registration.status
-                          .toLowerCase()
-                          .replace(/\s/g, "")
-                      ] || ""
-                    }`}
-                  >
-                    {registration.status}
-                  </span>
-
-                  {registration.status === "APPROVED" &&
-                    !isFreeEntry &&
-                    (() => {
-                      const paymentBadge = getPaymentBadge({ ...registration, payments: [] });
-                      return (
-                        <>
-                          <StatusBadge text={paymentBadge.text} tone={paymentBadge.tone} />
-
-                          {paymentBadge.text === "Payment Pending" &&
-                            registration.initialPaymentDeadline && (
-                              <PaymentDeadlineCountdown
-                                deadline={registration.initialPaymentDeadline}
-                              />
-                            )}
-                        </>
-                      );
-                    })()}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Other Institutions */}
-
-        <div className={styles.section}>
-          <h2>Other Institutions</h2>
-
-          {otherStudents.length === 0 ? (
-            <p className={styles.empty}>
-              No students registered.
-            </p>
-          ) : (
-            otherStudents.map(
-              (registration, index) => (
-                <div
-                  key={registration.id}
-                  className={`${styles.card} ${
-                    selectedRegistration?.id ===
-                    registration.id
-                      ? styles.selected
-                      : ""
-                  }`}
-                  onClick={() =>
-                    openDrawer(registration)
-                  }
-                >
-                  <div
-                    className={styles.left}
-                  >
-                    <div
-                      className={
-                        styles.number
-                      }
-                    >
-                      {index + 1}
-                    </div>
-
-                    <div>
-                      <h3>
-                        {registration.user?.fullName ?? registration.guestName}
-                        {registration.isGuest && (
-                          <span className={styles.guestTag}>Guest</span>
-                        )}
-                      </h3>
-
-                      <p>{registration.user?.clubId ?? registration.guestRollNo}</p>
-
-                      <p>{registration.user?.institution ?? registration.guestInstitution}</p>
-
-                      <p>{registration.user?.department ?? registration.guestDepartment}</p>
-
-                      <p>{registration.user?.phoneNumber ?? registration.guestPhoneNumber}</p>
-
-                      <p className={styles.registeredAt}>
-                        Registered: {formatRegisteredAt(registration.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className={styles.right}
-                  >
-                    <span
-                      className={`${styles.badge} ${
-                        styles[
-                          registration.status
-                            .toLowerCase()
-                            .replace(/\s/g, "")
-                        ] || ""
-                      }`}
-                    >
-                      {
-                        registration.status
-                      }
-                    </span>
-
-                    {registration.status === "APPROVED" &&
-                      !isFreeEntry &&
-                      (() => {
-                        const paymentBadge = getPaymentBadge({ ...registration, payments: [] });
-                        return (
-                          <>
-                            <StatusBadge text={paymentBadge.text} tone={paymentBadge.tone} />
-
-                            {paymentBadge.text === "Payment Pending" &&
-                              registration.initialPaymentDeadline && (
-                                <PaymentDeadlineCountdown
-                                  deadline={registration.initialPaymentDeadline}
-                                />
-                              )}
-                          </>
-                        );
-                      })()}
-                  </div>
-                </div>
-              )
-            )
-          )}
-        </div>
-              </div>
+        {renderSection("SMI students", smiStudents, true, "No SMI students here.")}
+        {renderSection("Other colleges", otherStudents, false, "No students from other colleges here.")}
+      </div>
     </>
   );
 }

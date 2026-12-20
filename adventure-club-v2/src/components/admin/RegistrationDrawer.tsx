@@ -75,6 +75,9 @@ export default function RegistrationDrawer({
 }: Props) {
   const eventWord = isWorkshop ? "workshop" : "trek";
   const [status, setStatus] = useState("Waiting");
+  // status mixes "Approved" (picked here) and "APPROVED" (from the server);
+  // one key so the chosen button can be highlighted either way.
+  const statusKey = status.toUpperCase().replace(/\s+/g, "_");
   const [remarks, setRemarks] = useState("");
   const [deadline, setDeadline] = useState("3");
   const [saving, setSaving] = useState(false);
@@ -367,9 +370,10 @@ export default function RegistrationDrawer({
           </div>
         </div>
 
-        <div className={styles.quickActions}>
+        <div className={styles.quickActions} data-has-choice={["APPROVED", "WAITING", "REJECTED", "TIMED_OUT"].includes(statusKey)}>
           <button
             className={styles.approve}
+            aria-pressed={statusKey === "APPROVED"}
             onClick={() =>
               setStatus("Approved")
             }
@@ -385,6 +389,7 @@ export default function RegistrationDrawer({
 
           <button
             className={styles.wait}
+            aria-pressed={statusKey === "WAITING"}
             onClick={() =>
               setStatus("Waiting")
             }
@@ -400,6 +405,7 @@ export default function RegistrationDrawer({
 
           <button
             className={styles.reject}
+            aria-pressed={statusKey === "REJECTED"}
             onClick={() =>
               setStatus("Rejected")
             }
@@ -415,6 +421,7 @@ export default function RegistrationDrawer({
 
           <button
             className={styles.timedOut}
+            aria-pressed={statusKey === "TIMED_OUT"}
             onClick={() =>
               setStatus("TIMED_OUT")
             }
