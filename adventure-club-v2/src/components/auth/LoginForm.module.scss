@@ -171,3 +171,56 @@
     font-size: 16px;
   }
 }
+.switchMode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: transparent;
+  color: #00c08b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.switchMode:hover {
+  border-color: #00a073;
+  background: rgba(0, 160, 115, 0.08);
+}
+
+.codeMessage {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.codeActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.codeActions button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #00c08b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.codeActions button:disabled {
+  color: rgba(255, 255, 255, 0.45);
+  cursor: default;
+}

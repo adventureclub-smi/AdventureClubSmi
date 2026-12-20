@@ -1500,6 +1500,27 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 }
 
+// One-time 6-digit login codes emailed to the user ("Login with email code").
+// Only an HMAC of the code is stored; plain userId lookup, no relation, same
+// shape as PasswordResetToken above.
+model LoginOtp {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  userId String @db.ObjectId
+
+  codeHash String
+
+  attempts Int @default(0)
+
+  expiresAt DateTime
+
+  usedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 // Tracks who clicked "Notify Me" on a trek whose registration hasn't opened
 // yet. Read/written by plain userId/trekId lookups (same shape as
 // PasswordResetToken above) rather than Prisma relations, so this doesn't
