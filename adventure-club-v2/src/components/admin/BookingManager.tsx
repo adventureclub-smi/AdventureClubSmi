@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
-  ArrowDownAZ,
-  ArrowUpAZ,
+  ArrowUpDown,
   Check,
+  ChevronDown,
   Copy,
   IdCard,
   MessageCircle,
@@ -23,6 +23,8 @@ type Person = {
   nameOverride: string | null;
   phoneNumber: string | null;
   isGuest: boolean;
+  year: string | null;
+  status: string;
   govtIdType: string | null;
   govtIdNumber: string | null;
   govtIdImageUrl: string | null;
@@ -49,6 +51,83 @@ function memberColor(name: string) {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
   return MEMBER_COLORS[Math.abs(hash) % MEMBER_COLORS.length];
+}
+
+type SortKey = "nameAsc" | "nameDesc" | "year" | "missing";
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: "nameAsc", label: "Name A → Z" },
+  { value: "nameDesc", label: "Name Z → A" },
+  { value: "year", label: "Year (1st → 4th)" },
+  { value: "missing", label: "Missing ID / photo first" },
+];
+
+const nameOf = (p: Person) => p.nameOverride || p.baseName;
+const hasGovtId = (p: Person) => !!(p.govtIdNumber || p.govtIdImageUrl);
+const hasPhoto = (p: Person) => !!p.passportPhotoUrl;
+
+// "1st Year", "2", "Year 3" all rank by their first number; blanks go last.
+function yearRank(year: string | null) {
+  const n = parseInt((year ?? "").replace(/\D+/g, " ").trim(), 10);
+  return Number.isFinite(n) ? n : 99;
+}
+
+function sortPeople(list: Person[], sort: SortKey) {
+  const byName = (a: Person, b: Person) => nameOf(a).localeCompare(nameOf(b));
+  return [...list].sort((a, b) => {
+    switch (sort) {
+      case "nameDesc":
+        return byName(b, a);
+      case "year":
+        return yearRank(a.year) - yearRank(b.year) || byName(a, b);
+      case "missing": {
+        const missing = (p: Person) => (hasGovtId(p) ? 0 : 1) + (hasPhoto(p) ? 0 : 1);
+        return missing(b) - missing(a) || byName(a, b);
+      }
+      default:
+        return byName(a, b);
+    }
+  });
+}
+
+const STATUS_WORDS: Record<string, string> = {
+  WAITING: "Waiting",
+  APPROVED: "Approved",
+  WAITLIST: "Waitlist",
+  TIMED_OUT: "Timed out",
+  COMPLETED: "Completed",
+  MISSED: "Missed",
+};
+
+function SortPicker({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) {
+  return (
+    <label className={styles.sortButton}>
+      <ArrowUpDown size={15} />
+      <span className={styles.srOnly}>Sort by</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as SortKey)}>
+        {SORT_OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function DocChips({ person }: { person: Person }) {
+  return (
+    <div className={styles.docChips}>
+      <span className={hasGovtId(person) ? styles.docOk : styles.docMissing}>
+        {hasGovtId(person) ? <Check size={12} /> : null}
+        Govt ID{hasGovtId(person) ? "" : ": Not submitted"}
+      </span>
+      <span className={hasPhoto(person) ? styles.docOk : styles.docMissing}>
+        {hasPhoto(person) ? <Check size={12} /> : null}
+        Passport photo{hasPhoto(person) ? "" : ": Not submitted"}
+      </span>
+    </div>
+  );
 }
 
 function initials(name: string) {
@@ -147,7 +226,10 @@ function PersonRow({
           {person.isGuest && <span className={styles.guestTag}>Guest</span>}
         </div>
 
-        <span className={styles.regNumber}>{person.registrationNumber}</span>
+        <span className={styles.regNumber}>
+          {person.registrationNumber}
+          {person.year ? ` · ${person.year}` : ""}
+        </span>
       </div>
 
       <div className={styles.phoneCell}>
@@ -197,7 +279,7 @@ function PersonRow({
                 <CopyButton value={person.govtIdNumber} label="Govt ID number" />
               </>
             ) : (
-              <span className={styles.muted}>Not submitted</span>
+              <span className={styles.muted}>Govt ID: Not submitted</span>
             )}
             {!person.isGuest && (
               <button
@@ -212,6 +294,9 @@ function PersonRow({
             )}
           </div>
         )}
+        <span className={hasPhoto(person) ? styles.photoOk : styles.photoMissing}>
+          {hasPhoto(person) ? "✓ Passport photo" : "Passport photo: Not submitted"}
+        </span>
       </div>
 
       <div className={styles.idImageCell}>
@@ -283,8 +368,11 @@ function PersonRow({
 
 export default function BookingManager({ trekId }: { trekId: string }) {
   const [people, setPeople] = useState<Person[]>([]);
+  const [unpaid, setUnpaid] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sortAsc, setSortAsc] = useState(true);
+  const [sort, setSort] = useState<SortKey>("nameAsc");
+  const [unpaidSort, setUnpaidSort] = useState<SortKey>("year");
+  const [unpaidOpen, setUnpaidOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -293,7 +381,10 @@ export default function BookingManager({ trekId }: { trekId: string }) {
       try {
         const res = await fetch(`/api/admin/booking/${trekId}`);
         const data = await res.json();
-        if (active && res.ok) setPeople(data);
+        if (active && res.ok) {
+          setPeople(Array.isArray(data.paid) ? data.paid : []);
+          setUnpaid(Array.isArray(data.unpaid) ? data.unpaid : []);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -369,11 +460,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
   );
 
   const groups = useMemo(() => {
-    const sorted = [...people].sort((a, b) => {
-      const nameA = a.nameOverride || a.baseName;
-      const nameB = b.nameOverride || b.baseName;
-      return sortAsc ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
-    });
+    const sorted = sortPeople(people, sort);
 
     const byMember = new Map<string, Person[]>();
     const unassigned: Person[] = [];
@@ -395,7 +482,9 @@ export default function BookingManager({ trekId }: { trekId: string }) {
       ),
       unassigned,
     };
-  }, [people, sortAsc]);
+  }, [people, sort]);
+
+  const unpaidSorted = useMemo(() => sortPeople(unpaid, unpaidSort), [unpaid, unpaidSort]);
 
   return (
     <div className={styles.container}>
@@ -406,17 +495,14 @@ export default function BookingManager({ trekId }: { trekId: string }) {
       </p>
 
       <div className={styles.toolbar}>
-        <button
-          type="button"
-          className={styles.sortButton}
-          onClick={() => setSortAsc((v) => !v)}
-        >
-          {sortAsc ? <ArrowDownAZ size={15} /> : <ArrowUpAZ size={15} />}
-          Name {sortAsc ? "A → Z" : "Z → A"}
-        </button>
+        <SortPicker value={sort} onChange={setSort} />
 
         <span className={styles.count}>
           <UserRound size={14} /> {people.length} paid
+          {" · "}
+          {people.filter((p) => !hasGovtId(p)).length} no ID
+          {" · "}
+          {people.filter((p) => !hasPhoto(p)).length} no photo
         </span>
       </div>
 
@@ -477,6 +563,84 @@ export default function BookingManager({ trekId }: { trekId: string }) {
             </div>
           </section>
         </div>
+      )}
+
+      {!loading && (
+        <section className={styles.unpaidSection}>
+          <button
+            type="button"
+            className={styles.unpaidToggle}
+            aria-expanded={unpaidOpen}
+            onClick={() => setUnpaidOpen((v) => !v)}
+          >
+            <span>
+              Registered, initial not paid
+              <span className={styles.groupCount}> ({unpaid.length})</span>
+            </span>
+            <ChevronDown size={18} className={unpaidOpen ? styles.chevronOpen : ""} />
+          </button>
+
+          {unpaidOpen && (
+            <div className={styles.unpaidBody}>
+              {unpaid.length === 0 ? (
+                <p className={styles.hint}>Everyone who registered has paid the initial amount.</p>
+              ) : (
+                <>
+                  <div className={styles.toolbar}>
+                    <SortPicker value={unpaidSort} onChange={setUnpaidSort} />
+                    <span className={styles.count}>
+                      {unpaid.filter((p) => !hasGovtId(p)).length} no ID ·{" "}
+                      {unpaid.filter((p) => !hasPhoto(p)).length} no photo
+                    </span>
+                  </div>
+
+                  <ul className={styles.unpaidList}>
+                    {unpaidSorted.map((person) => {
+                      const waHref = whatsappHref(person.phoneNumber);
+                      return (
+                        <li key={person.registrationId} className={styles.unpaidRow}>
+                          <div className={styles.unpaidWho}>
+                            <strong>
+                              {nameOf(person)}
+                              {person.isGuest && <span className={styles.guestTag}>Guest</span>}
+                            </strong>
+                            <span className={styles.regNumber}>
+                              {person.registrationNumber}
+                              {person.year ? ` · ${person.year}` : ""}
+                              {" · "}
+                              {STATUS_WORDS[person.status] ?? person.status}
+                            </span>
+                          </div>
+
+                          <div className={styles.unpaidPhone}>
+                            {person.phoneNumber ? (
+                              waHref ? (
+                                <a
+                                  href={waHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={styles.whatsappLink}
+                                >
+                                  <MessageCircle size={14} /> {person.phoneNumber}
+                                </a>
+                              ) : (
+                                <span>{person.phoneNumber}</span>
+                              )
+                            ) : (
+                              <span className={styles.muted}>No phone on file</span>
+                            )}
+                          </div>
+
+                          <DocChips person={person} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

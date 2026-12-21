@@ -366,3 +366,182 @@
     font-size: 16px; // stops iOS zooming in
   }
 }
+
+/* Sort picker (a real <select> inside the pill) */
+
+.sortButton select {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding-right: 4px;
+
+  &:focus {
+    outline: none;
+  }
+
+  option {
+    background: var(--color-charcoal);
+    color: var(--color-text);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.count {
+  flex-wrap: wrap;
+}
+
+/* Passport-photo status under the govt ID number */
+
+.photoOk,
+.photoMissing {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.photoOk {
+  color: var(--color-accent);
+}
+
+.photoMissing {
+  color: #f59e0b;
+}
+
+/* Registered but initial not paid — closed by default, tap to open */
+
+.unpaidSection {
+  margin-top: 24px;
+  background: var(--color-charcoal);
+  border: 1px solid rgba(245, 245, 245, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.unpaidToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 18px;
+  background: none;
+  border: none;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    transition: transform 0.2s ease;
+  }
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.unpaidBody {
+  padding: 0 18px 18px;
+  border-top: 1px solid rgba(245, 245, 245, 0.06);
+
+  .toolbar {
+    margin-top: 14px;
+  }
+}
+
+.unpaidList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unpaidRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: rgba(245, 245, 245, 0.03);
+  border: 1px solid rgba(245, 245, 245, 0.06);
+  border-radius: 12px;
+}
+
+.unpaidWho {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+
+  strong {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.unpaidPhone {
+  min-width: 0;
+  font-size: 13px;
+}
+
+.docChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.docOk {
+  background: rgba(0, 160, 115, 0.14);
+  color: var(--color-accent);
+}
+
+.docMissing {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+@media (max-width: 700px) {
+  .unpaidRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .unpaidToggle {
+    padding: 14px;
+  }
+
+  .unpaidBody {
+    padding: 0 12px 12px;
+  }
+}

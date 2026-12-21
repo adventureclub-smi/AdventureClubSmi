@@ -14,16 +14,15 @@ export async function GET(
 
   const { trekId } = await params;
 
+  // Everyone on the trek except rejected registrations: the paid ones are
+  // booked for, the rest are listed separately as "registered, not paid".
   const registrations = await prisma.registration.findMany({
-    where: {
-      trekId,
-      OR: [{ initialPaymentPaid: true }, { offlinePaymentVerified: true }],
-    },
+    where: { trekId, status: { not: "REJECTED" } },
     include: { user: true },
     orderBy: { createdAt: "asc" },
   });
 
-  const people = registrations.map((r) => ({
+  const toPerson = (r: (typeof registrations)[number]) => ({
     registrationId: r.id,
     registrationNumber: r.registrationNumber,
     // baseName is the person's real name (account or guest); nameOverride is
@@ -33,15 +32,23 @@ export async function GET(
     nameOverride: r.bookingNameOverride,
     phoneNumber: r.isGuest ? r.guestPhoneNumber : r.user?.phoneNumber,
     isGuest: r.isGuest,
+    year: (r.isGuest ? r.guestYear : r.user?.year) || null,
+    status: r.status,
     govtIdType: r.user?.govtIdType ?? null,
     govtIdNumber: r.user?.govtIdNumber ?? null,
     govtIdImageUrl: r.user?.govtIdImageUrl ?? null,
     passportPhotoUrl: r.user?.passportPhotoUrl ?? null,
     govtIdStatus: r.user?.govtIdStatus ?? "NOT_SUBMITTED",
     bookingAssignedTo: r.bookingAssignedTo,
-  }));
+  });
 
-  return NextResponse.json(people);
+  const isPaid = (r: (typeof registrations)[number]) =>
+    r.initialPaymentPaid || r.offlinePaymentVerified;
+
+  return NextResponse.json({
+    paid: registrations.filter(isPaid).map(toPerson),
+    unpaid: registrations.filter((r) => !isPaid(r)).map(toPerson),
+  });
 }
 
 export async function PATCH(req: NextRequest) {
