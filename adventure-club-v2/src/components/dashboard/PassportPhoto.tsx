@@ -3,6 +3,14 @@
 import { useRef, useState } from "react";
 import { Camera, AlertTriangle, CheckCircle2 } from "lucide-react";
 import styles from "./PassportPhoto.module.scss";
+import { shrinkImage } from "@/lib/shrink-image";
+
+// Phone camera photos are often 4-8 MB, over the hosting limit for one
+// upload (about 4.5 MB). Shrink on the phone first to under 1 MB, whatever
+// size they pick — plenty for a passport photo, fast on mobile data.
+async function shrinkPhoto(file: File): Promise<Blob> {
+  return shrinkImage(file, { maxSide: 1200, targetBytes: 1024 * 1024 });
+}
 
 // Passport-size photo for trek permits: the forest department now asks for
 // one per person. Kept separate from the government ID card above it.
@@ -34,14 +42,24 @@ export default function PassportPhoto({
     setStatus("");
 
     try {
+      const photo = await shrinkPhoto(file);
       const form = new FormData();
-      form.append("file", file);
+      form.append("file", photo, photo === file ? file.name : "passport-photo.jpg");
       const res = await fetch("/api/profile/passport-photo", { method: "POST", body: form });
-      const data = await res.json();
+      // The host answers some errors (e.g. upload too large) with a page,
+      // not JSON — read it safely so the message says what went wrong.
+      const data = await res.json().catch(() => ({}) as { message?: string; passportPhotoUrl?: string });
 
-      if (!res.ok) {
+      if (!res.ok || !data.passportPhotoUrl) {
         setPreview(previous);
-        setStatus(data.message || "Couldn't upload the photo.");
+        setStatus(
+          data.message ||
+            (res.status === 413
+              ? "That photo is too large. Try a smaller photo or a screenshot of it."
+              : res.status === 401
+              ? "Please log in again, then upload."
+              : `Couldn't upload the photo (error ${res.status}). Please try again.`)
+        );
         return;
       }
 
@@ -50,7 +68,7 @@ export default function PassportPhoto({
       onUpdated(data.passportPhotoUrl);
     } catch {
       setPreview(previous);
-      setStatus("Something went wrong. Please try again.");
+      setStatus("Couldn't reach the server. Check your internet and try again.");
     } finally {
       setUploading(false);
     }

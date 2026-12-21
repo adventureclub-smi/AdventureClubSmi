@@ -9,6 +9,7 @@ import { Award, Camera, LogOut, Mountain, Route, Sparkles } from "lucide-react";
 import BackButton from "./shared/BackButton";
 import StatCard from "./shared/StatCard";
 import GovtIdVerification, { type GovtIdData } from "./GovtIdVerification";
+import { shrinkImage } from "@/lib/shrink-image";
 import PassportPhoto from "./PassportPhoto";
 import { getBadges, getPortfolioPoints, type PortfolioTotals } from "@/lib/portfolio";
 import { getProfileCompletion } from "@/lib/profile-completion";
@@ -159,17 +160,14 @@ export default function Profile() {
       return;
     }
 
-    if (file.size > 4 * 1024 * 1024) {
-      setStatus("Maximum image size is 4MB.");
-      return;
-    }
-
     setUploadingAvatar(true);
     setStatus(null);
 
     try {
       const imageData = new FormData();
-      imageData.append("file", file);
+      // Any size works: shrunk on the phone first (profile pictures are small).
+      const photo = await shrinkImage(file, { maxSide: 800, targetBytes: 500 * 1024 });
+      imageData.append("file", photo, photo === file ? file.name : "avatar.jpg");
       imageData.append("folder", "AdventureClub/Avatars");
 
       const uploadRes = await fetch("/api/upload", {

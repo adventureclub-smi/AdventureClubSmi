@@ -5,6 +5,7 @@ import { ShieldCheck, Lock, UploadCloud, AlertTriangle } from "lucide-react";
 
 import StatusBadge from "./shared/StatusBadge";
 import styles from "./GovtIdVerification.module.scss";
+import { shrinkImage } from "@/lib/shrink-image";
 
 const ID_TYPES: { value: string; label: string }[] = [
   { value: "PAN", label: "PAN Card" },
@@ -65,17 +66,27 @@ export default function GovtIdVerification({
       const form = new FormData();
       form.append("idType", idType);
       form.append("idNumber", idNumber.trim());
-      if (file) form.append("file", file);
+      if (file) {
+        // Any size works: shrunk on the phone to under 1.5 MB, still sharp
+        // enough to read the ID number.
+        const photo = await shrinkImage(file, { maxSide: 2000, targetBytes: 1.5 * 1024 * 1024 });
+        form.append("file", photo, photo === file ? file.name : "govt-id.jpg");
+      }
 
       const res = await fetch("/api/profile/govt-id", {
         method: "POST",
         body: form,
       });
 
-      const result = await res.json();
+      const result = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setStatus(result.message || "Failed to submit.");
+        setStatus(
+          result.message ||
+            (res.status === 413
+              ? "That photo is too large. Try a smaller photo or a screenshot of it."
+              : `Couldn't submit (error ${res.status}). Please try again.`)
+        );
         return;
       }
 
@@ -88,7 +99,7 @@ export default function GovtIdVerification({
         govtIdLocked: result.govtIdLocked,
       });
     } catch {
-      setStatus("Something went wrong.");
+      setStatus("Couldn't reach the server. Check your internet and try again.");
     } finally {
       setSubmitting(false);
     }
