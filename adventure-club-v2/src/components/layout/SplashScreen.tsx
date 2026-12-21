@@ -34,11 +34,12 @@ const PARTICLES = [
   { top: 58, left: 78, delay: 1.5, dur: 2.8 },
 ];
 
-// Total lifetime, mount to fully gone, is a fixed 6s (reduced-motion gets a
-// much shorter, near-instant version instead of skipping straight to 6s of
-// stillness).
-const HOLD_MS = 5350;
-const EXIT_MS = 650;
+// Total lifetime, mount to fully gone: 3 seconds, then the homepage hero.
+// The mark/wordmark/tagline/bar choreography finishes in ~1.65s, leaving a
+// short settled beat before the 0.5s fade. Reduced-motion gets an even
+// shorter, near-instant version.
+const HOLD_MS = 2500;
+const EXIT_MS = 500;
 const REDUCED_HOLD_MS = 650;
 const REDUCED_EXIT_MS = 350;
 
