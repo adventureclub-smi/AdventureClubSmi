@@ -145,7 +145,9 @@ export function registrationFlow(
   // stop being jobs for anyone — they'd only nag forever on old treks.
   // Unchecked payment proofs, attendance and certificates still matter.
   const trekOver = now >= new Date(trekDate.getFullYear(), trekDate.getMonth(), trekDate.getDate() + 1);
-  const initialPaid = isFree || reg.initialPaymentPaid || !!reg.offlinePaymentVerified;
+  // "Paid at once" covers the initial payment too.
+  const paidAtOnce = !!(reg.finalPaymentPaid && reg.finalPaymentPaidAtOnce);
+  const initialPaid = isFree || reg.initialPaymentPaid || !!reg.offlinePaymentVerified || paidAtOnce;
 
   const steps: FlowStep[] = [];
 
@@ -165,7 +167,8 @@ export function registrationFlow(
 
       case "initialPayment":
         if (!approved) break;
-        if (reg.initialPaymentPaid || reg.offlinePaymentVerified) [state, detail] = ["done", "Paid"];
+        if (paidAtOnce) [state, detail] = ["done", "Paid at once"];
+        else if (reg.initialPaymentPaid || reg.offlinePaymentVerified) [state, detail] = ["done", "Paid"];
         else if (reg.initialPaymentDidNotPay) [state, detail] = ["failed", "Didn't pay"];
         else if (hasPendingProof(reg, "INITIAL") || reg.offlinePaymentCreated)
           [state, detail] = ["admin", "Check payment proof"];

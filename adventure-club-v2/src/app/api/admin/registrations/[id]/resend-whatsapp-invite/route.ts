@@ -38,7 +38,8 @@ export async function POST(req: Request, { params }: RouteContext) {
       );
     }
 
-    if (!registration.initialPaymentPaid && !registration.offlinePaymentVerified) {
+    const paidAtOnce = registration.finalPaymentPaid && registration.finalPaymentPaidAtOnce;
+    if (!registration.initialPaymentPaid && !registration.offlinePaymentVerified && !paidAtOnce) {
       return NextResponse.json(
         { message: "This student's initial payment isn't verified yet." },
         { status: 400 }

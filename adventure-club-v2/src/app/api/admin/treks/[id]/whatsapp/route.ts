@@ -38,7 +38,14 @@ export async function GET(
         // Paid treks: only people whose initial payment is verified belong
         // in the group. Free entries: everyone approved.
         ...(trek.price > 0
-          ? { OR: [{ initialPaymentPaid: true }, { offlinePaymentVerified: true }] }
+          ? {
+              OR: [
+                { initialPaymentPaid: true },
+                { offlinePaymentVerified: true },
+                // "Paid at once" covers the initial payment too.
+                { finalPaymentPaid: true, finalPaymentPaidAtOnce: true },
+              ],
+            }
           : {}),
       },
       select: {
@@ -52,6 +59,8 @@ export async function GET(
         whatsappLinkClickedAt: true,
         initialPaymentPaid: true,
         offlinePaymentVerified: true,
+        finalPaymentPaid: true,
+        finalPaymentPaidAtOnce: true,
         user: {
           select: { fullName: true, clubId: true, phoneNumber: true, year: true },
         },

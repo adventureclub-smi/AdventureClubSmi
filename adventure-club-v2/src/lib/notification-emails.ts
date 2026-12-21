@@ -403,6 +403,8 @@ export async function timeOutOverdueRegistrationsIfDue() {
       status: "APPROVED",
       initialPaymentPaid: false,
       offlinePaymentCreated: false,
+      // "Paid at once" means the whole amount is in — never time them out.
+      NOT: { finalPaymentPaid: true },
       // Same not-null guard as registrationOpensAt above — MongoDB's `lte`
       // would otherwise also match documents where the deadline was never set.
       initialPaymentDeadline: { lte: new Date(), not: null },

@@ -72,6 +72,15 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "orderDesc", label: "Registration # (High–Low)" },
 ];
 
+// Paid in one go ("Paid at once") covers the initial installment too, and a
+// verified offline payment is the initial payment — neither always sets
+// initialPaymentPaid itself, so every "has the initial been paid?" check on
+// this tab goes through here.
+const paidAtOnce = (r: Registration) => !!(r.finalPaymentPaid && r.finalPaymentPaidAtOnce);
+function initialDone(r: Registration) {
+  return r.initialPaymentPaid || !!r.offlinePaymentVerified || paidAtOnce(r);
+}
+
 // Single source of truth for a payment leg's text label — used by the
 // table view and the Excel export below, so neither can drift out of
 // sync with what the card view already shows for the same registration.
@@ -80,7 +89,8 @@ function paymentStatusText(
   type: "initial" | "second" | "final"
 ): string {
   if (type === "initial") {
-    if (registration.initialPaymentPaid) return "Paid";
+    if (paidAtOnce(registration)) return "Paid At Once";
+    if (initialDone(registration)) return "Paid";
     if (registration.initialPaymentDidNotPay) return "Didn't Pay";
     return "Pending";
   }
@@ -88,6 +98,7 @@ function paymentStatusText(
   if (type === "second") {
     const second = registration.payments?.find((p) => p.type === "SECOND");
     if (registration.secondPaymentPaid) return "Paid";
+    if (paidAtOnce(registration)) return "Paid At Once";
     if (registration.secondPaymentDidNotPay) return "Didn't Pay";
     if (second?.status === "PENDING") return "Waiting Verification";
     if (registration.secondPaymentUnlocked) return "Unlocked";
@@ -143,7 +154,7 @@ type PaymentStage = "none" | "initial" | "second" | "final";
 function paymentStage(registration: Registration): PaymentStage {
   if (registration.finalPaymentPaid) return "final";
   if (registration.secondPaymentPaid) return "second";
-  if (registration.initialPaymentPaid) return "initial";
+  if (initialDone(registration)) return "initial";
   return "none";
 }
 
@@ -157,7 +168,7 @@ function chipTone(text: string): "ok" | "wait" | "bad" | "off" {
 
 const CHIP_TEXT: Record<string, string> = {
   "Waiting Verification": "Check proof",
-  "Paid At Once": "Paid",
+  "Paid At Once": "Paid at once",
 };
 
 const STAGE_CLASS: Record<PaymentStage, string> = {
@@ -407,11 +418,11 @@ export default function PaymentsTable({ trekId }: Props) {
 
       switch (filterBy) {
         case "initialPaid":
-          return registration.initialPaymentPaid;
+          return initialDone(registration);
         case "initialDidNotPay":
-          return !registration.initialPaymentPaid && registration.initialPaymentDidNotPay;
+          return !initialDone(registration) && registration.initialPaymentDidNotPay;
         case "initialPending":
-          return !registration.initialPaymentPaid && !registration.initialPaymentDidNotPay;
+          return !initialDone(registration) && !registration.initialPaymentDidNotPay;
         case "secondPaid":
           return registration.secondPaymentPaid;
         case "secondDidNotPay":
@@ -426,13 +437,13 @@ export default function PaymentsTable({ trekId }: Props) {
           return !registration.finalPaymentPaid && !registration.finalPaymentDidNotPay;
         // The "waiting on you" filters the trek control centre links to.
         case "initialProof":
-          return !registration.initialPaymentPaid && (hasPendingProof(registration, "INITIAL") || (registration.offlinePaymentCreated && !registration.offlinePaymentVerified));
+          return !initialDone(registration) && (hasPendingProof(registration, "INITIAL") || (registration.offlinePaymentCreated && !registration.offlinePaymentVerified));
         case "secondProof":
           return hasPendingProof(registration, "SECOND");
         case "finalProof":
           return hasPendingProof(registration, "FINAL");
         case "whatsappPending":
-          return registration.initialPaymentPaid && !registration.whatsappGroupJoined;
+          return initialDone(registration) && !registration.whatsappGroupJoined;
         default:
           return true;
       }
@@ -522,9 +533,9 @@ export default function PaymentsTable({ trekId }: Props) {
     const visible = registrations.filter((r) => !r.hiddenFromPayments);
 
     const participants = visible.length;
-    const initialPaid = visible.filter((r) => r.initialPaymentPaid).length;
+    const initialPaid = visible.filter(initialDone).length;
     const finalPaid = visible.filter((r) => r.finalPaymentPaid).length;
-    const pending = visible.filter((r) => !r.initialPaymentPaid).length;
+    const pending = visible.filter((r) => !initialDone(r)).length;
 
     const collected = visible.reduce((sum, r) => sum + totalPaidAmount(r), 0);
 
@@ -834,9 +845,9 @@ export default function PaymentsTable({ trekId }: Props) {
                   <div className={styles.infoCard}>
                     <span>{isSingleInstallment ? "Full Payment" : "Initial Payment"}</span>
 
-                    {registration.initialPaymentPaid ? (
+                    {initialDone(registration) ? (
                       <strong className={styles.success}>
-                        <CheckCircle2 size={15} /> Paid
+                        <CheckCircle2 size={15} /> {paidAtOnce(registration) ? "Paid At Once" : "Paid"}
                       </strong>
                     ) : registration.initialPaymentDidNotPay ? (
                       <strong className={styles.danger}>
@@ -939,7 +950,7 @@ export default function PaymentsTable({ trekId }: Props) {
                     </button>
                   </div>
 
-                  {(registration.initialPaymentPaid || registration.offlinePaymentVerified) && (
+                  {initialDone(registration) && (
                     <div className={styles.infoCard}>
                       <span>WhatsApp Invite</span>
 
@@ -967,7 +978,7 @@ export default function PaymentsTable({ trekId }: Props) {
                     </div>
                   )}
 
-                  {(registration.initialPaymentPaid || registration.offlinePaymentVerified) && (
+                  {initialDone(registration) && (
                     <div className={styles.infoCard}>
                       <span>WhatsApp Group</span>
 

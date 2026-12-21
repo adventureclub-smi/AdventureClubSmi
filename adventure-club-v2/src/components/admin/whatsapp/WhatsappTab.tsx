@@ -23,6 +23,8 @@ type WhatsappRegistration = {
   whatsappGroupJoined: boolean;
   whatsappLinkClickedAt?: string | null;
   initialPaymentPaid?: boolean;
+  finalPaymentPaid?: boolean;
+  finalPaymentPaidAtOnce?: boolean;
   offlinePaymentVerified?: boolean;
   user: {
     fullName: string;
@@ -106,7 +108,8 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
   // and on a paid trek a verified initial payment.
   function inviteBlocker(registration: WhatsappRegistration): string | null {
     if (!registration.user) return "Guest — no email. Copy the number instead.";
-    if (!isFree && !registration.initialPaymentPaid && !registration.offlinePaymentVerified) {
+    const paidAtOnce = registration.finalPaymentPaid && registration.finalPaymentPaidAtOnce;
+    if (!isFree && !registration.initialPaymentPaid && !registration.offlinePaymentVerified && !paidAtOnce) {
       return "Not paid yet";
     }
     return null;

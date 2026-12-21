@@ -43,7 +43,8 @@ export async function GET(
   });
 
   const isPaid = (r: (typeof registrations)[number]) =>
-    r.initialPaymentPaid || r.offlinePaymentVerified;
+    // "Paid at once" covers the initial payment too.
+    r.initialPaymentPaid || r.offlinePaymentVerified || (r.finalPaymentPaid && r.finalPaymentPaidAtOnce);
 
   return NextResponse.json({
     paid: registrations.filter(isPaid).map(toPerson),
