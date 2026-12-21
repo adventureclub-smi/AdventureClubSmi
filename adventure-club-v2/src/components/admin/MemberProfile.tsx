@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock, Unlock, ExternalLink, Mail, MessageCircle, Copy, Check } from "lucide-react";
+import { ShieldCheck, Lock, Unlock, ExternalLink, Mail, MessageCircle, Copy, Check, Camera, UserRound } from "lucide-react";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatusBadge from "@/components/dashboard/shared/StatusBadge";
 import { getProfileCompletion } from "@/lib/profile-completion";
@@ -55,6 +55,8 @@ type Member = {
   govtIdImageUrl: string | null;
   govtIdStatus: string;
   govtIdLocked: boolean;
+  passportPhotoUrl: string | null;
+  passportPhotoUploadedAt: string | null;
 };
 
 function formatDate(value: string | null) {
@@ -625,6 +627,59 @@ export default function MemberProfile({
             </>
           ) : (
             <p>Student hasn&apos;t submitted a government ID yet.</p>
+          )}
+        </section>
+
+        <section className={styles.card}>
+          <h2>
+            <Camera size={17} /> Passport-size Photo
+          </h2>
+
+          {user.passportPhotoUrl ? (
+            <div className={styles.passportRow}>
+              <a
+                href={user.passportPhotoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.passportFrame}
+                title="Open full size"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={user.passportPhotoUrl} alt={`${user.fullName} passport-size photo`} />
+              </a>
+
+              <div className={styles.passportInfo}>
+                <StatusBadge text="Uploaded" tone="success" />
+                {user.passportPhotoUploadedAt && (
+                  <p>
+                    Uploaded{" "}
+                    {new Date(user.passportPhotoUploadedAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                )}
+                <a
+                  href={user.passportPhotoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.viewDocLink}
+                >
+                  <ExternalLink size={14} /> Open full size
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.passportRow}>
+              <div className={`${styles.passportFrame} ${styles.passportEmpty}`}>
+                <UserRound size={28} />
+              </div>
+              <div className={styles.passportInfo}>
+                <StatusBadge text="Not Submitted" tone="neutral" />
+                <p>Student hasn&apos;t uploaded a passport-size photo yet.</p>
+              </div>
+            </div>
           )}
         </section>
 
