@@ -405,7 +405,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [unpaid, setUnpaid] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState<SortKey>("nameAsc");
+  const [sort, setSort] = useState<SortKey>("year");
   const [unpaidSort, setUnpaidSort] = useState<SortKey>("year");
   const [unpaidOpen, setUnpaidOpen] = useState(false);
 
