@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { whatsappJoinUrl } from "@/lib/whatsapp-join";
 import type { Trek, Registration, User } from "@prisma/client";
 import { sendEmail, sendBulkEmails, emailButton, emailShell, getSiteUrl } from "@/lib/email";
 
@@ -180,7 +181,8 @@ async function sendBirthdayEmail(
 // student's initial payment.
 export async function notifyWhatsappGroupInvite(
   user: { email: string; fullName: string },
-  trek: { title: string; whatsappGroupLink: string | null }
+  trek: { title: string; whatsappGroupLink: string | null },
+  registrationId: string
 ) {
   if (!trek.whatsappGroupLink) return;
 
@@ -191,7 +193,7 @@ export async function notifyWhatsappGroupInvite(
       <h2 style="color:#008862;">You're in! 🎉</h2>
       <p>Hi ${firstName(user.fullName)}, your initial payment for <strong>${trek.title}</strong> has been verified.</p>
       <p>Join the trek's WhatsApp group for updates, logistics, and everything else leading up to the trip.</p>
-      ${emailButton(trek.whatsappGroupLink, "Join WhatsApp Group")}
+      ${emailButton(whatsappJoinUrl(registrationId), "Join WhatsApp Group")}
     `),
   });
 }

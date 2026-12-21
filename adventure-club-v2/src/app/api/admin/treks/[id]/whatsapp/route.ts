@@ -48,6 +48,7 @@ export async function GET(
         guestPhoneNumber: true,
         whatsappInviteSentAt: true,
         whatsappGroupJoined: true,
+        whatsappLinkClickedAt: true,
         initialPaymentPaid: true,
         offlinePaymentVerified: true,
         user: {

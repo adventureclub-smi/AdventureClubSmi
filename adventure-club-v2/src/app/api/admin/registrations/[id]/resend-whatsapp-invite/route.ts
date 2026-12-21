@@ -53,7 +53,7 @@ export async function POST(req: Request, { params }: RouteContext) {
       );
     }
 
-    await notifyWhatsappGroupInvite(registration.user, registration.trek);
+    await notifyWhatsappGroupInvite(registration.user, registration.trek, registration.id);
 
     await prisma.registration.update({
       where: { id },

@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
 
       if (claimed.count > 0) {
         try {
-          await notifyWhatsappGroupInvite(registration.user, registration.trek);
+          await notifyWhatsappGroupInvite(registration.user, registration.trek, registration.id);
         } catch (emailError) {
           console.error("Failed to send WhatsApp group invite email:", emailError);
         }

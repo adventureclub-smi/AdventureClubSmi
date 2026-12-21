@@ -745,6 +745,11 @@ model Registration {
   // whether the invite email itself was ever sent.
   whatsappGroupJoined Boolean @default(false)
 
+  // When the student tapped "Join WhatsApp Group" in the invite email. The
+  // email's button goes through /whatsapp/join/<id> first, which ticks
+  // whatsappGroupJoined and then opens the group.
+  whatsappLinkClickedAt DateTime?
+
   // ===== Second Payment (installments === 3 only) =====
 
   secondPaymentUnlocked Boolean @default(false)

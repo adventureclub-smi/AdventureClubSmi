@@ -20,6 +20,7 @@ type WhatsappRegistration = {
   guestPhoneNumber: string | null;
   whatsappInviteSentAt: string | null;
   whatsappGroupJoined: boolean;
+  whatsappLinkClickedAt?: string | null;
   initialPaymentPaid?: boolean;
   offlinePaymentVerified?: boolean;
   user: {
@@ -147,18 +148,38 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
     [registrations, isFree]
   );
 
+  // Already emailed but still not ticked as in the group — re-sending gives
+  // them the tracked button, so a tap ticks them in automatically.
+  const invitedNotJoined = useMemo(
+    () =>
+      registrations.filter(
+        (r) => r.whatsappInviteSentAt && !r.whatsappGroupJoined && !inviteBlocker(r)
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [registrations, isFree]
+  );
+
   async function sendToEveryone() {
-    if (!groupLink || readyToInvite.length === 0) return;
-    if (!confirm(`Email the WhatsApp group link to ${readyToInvite.length} ${readyToInvite.length === 1 ? "person" : "people"}?`)) {
+    const resend = readyToInvite.length === 0;
+    const targets = resend ? invitedNotJoined : readyToInvite;
+    if (!groupLink || targets.length === 0) return;
+    const who = `${targets.length} ${targets.length === 1 ? "person" : "people"}`;
+    if (
+      !confirm(
+        resend
+          ? `Re-email the WhatsApp group link to ${who} not in the group yet? Tapping it in the email will tick them as in the group.`
+          : `Email the WhatsApp group link to ${who}?`
+      )
+    ) {
       return;
     }
 
     setBulkSending(true);
     let sent = 0;
     let failed = 0;
-    for (let i = 0; i < readyToInvite.length; i++) {
-      setBulkProgress(`Sending ${i + 1} of ${readyToInvite.length}...`);
-      if (await sendInvite(readyToInvite[i].id, true)) sent++;
+    for (let i = 0; i < targets.length; i++) {
+      setBulkProgress(`Sending ${i + 1} of ${targets.length}...`);
+      if (await sendInvite(targets[i].id, true)) sent++;
       else failed++;
     }
     await fetchRegistrations();
@@ -315,14 +336,18 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
           type="button"
           className={styles.bulkPrimary}
           onClick={sendToEveryone}
-          disabled={!groupLink || bulkSending || readyToInvite.length === 0}
+          disabled={
+            !groupLink || bulkSending || (readyToInvite.length === 0 && invitedNotJoined.length === 0)
+          }
         >
           <Mail size={16} />
           {bulkSending
             ? bulkProgress
-            : readyToInvite.length === 0
-            ? "Everyone who can be emailed has the link"
-            : `Email the link to ${readyToInvite.length} not invited yet`}
+            : readyToInvite.length > 0
+            ? `Email the link to ${readyToInvite.length} not invited yet`
+            : invitedNotJoined.length > 0
+            ? `Re-email the link to ${invitedNotJoined.length} not in the group`
+            : "Everyone who can be emailed has the link"}
         </button>
 
         <button
@@ -409,6 +434,15 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
                     </button>
                   ) : (
                     <span className={styles.noPhone}>No phone</span>
+                  )}
+                  {joined && registration.whatsappLinkClickedAt && (
+                    <span className={styles.viaLink}>
+                      Ticked by tapping the email link ·{" "}
+                      {new Date(registration.whatsappLinkClickedAt).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </span>
                   )}
                 </div>
 
