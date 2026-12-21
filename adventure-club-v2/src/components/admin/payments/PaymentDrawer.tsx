@@ -340,11 +340,11 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
               </div>
             ) : (
               <span className={styles.amountValue}>
-                <strong>₹{registration.paymentAmount ?? initialPayment?.amount ?? 0}</strong>
+                <strong>₹{initialPayment?.amount ?? registration.paymentAmount ?? 0}</strong>
                 <button
                   className={styles.editAmountButton}
                   onClick={() =>
-                    startEditAmount("INITIAL", registration.paymentAmount ?? initialPayment?.amount ?? 0)
+                    startEditAmount("INITIAL", initialPayment?.amount ?? registration.paymentAmount ?? 0)
                   }
                   aria-label="Edit recorded amount"
                 >
