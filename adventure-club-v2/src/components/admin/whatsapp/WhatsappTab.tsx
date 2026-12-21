@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Search,
   CheckCircle2,
@@ -18,6 +18,7 @@ type WhatsappRegistration = {
   isGuest: boolean;
   guestName: string | null;
   guestPhoneNumber: string | null;
+  guestYear?: string | null;
   whatsappInviteSentAt: string | null;
   whatsappGroupJoined: boolean;
   whatsappLinkClickedAt?: string | null;
@@ -27,6 +28,7 @@ type WhatsappRegistration = {
     fullName: string;
     clubId: string;
     phoneNumber?: string;
+    year?: string | null;
   } | null;
 };
 
@@ -40,6 +42,25 @@ const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "notJoined", label: "Not in Group Yet" },
 ];
 
+type SortOption = "registered" | "nameAsc" | "nameDesc" | "year" | "notJoinedFirst";
+
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: "registered", label: "Sort: Registered first" },
+  { value: "nameAsc", label: "Sort: Name A → Z" },
+  { value: "nameDesc", label: "Sort: Name Z → A" },
+  { value: "year", label: "Sort: Year (1st → 4th)" },
+  { value: "notJoinedFirst", label: "Sort: Not in group first" },
+];
+
+const nameOf = (r: WhatsappRegistration) => r.user?.fullName ?? r.guestName ?? "";
+const yearOf = (r: WhatsappRegistration) => (r.isGuest ? r.guestYear : r.user?.year) || null;
+
+// "1st Year", "2", "Year 3" all rank by their first number; blanks go last.
+function yearRank(year: string | null) {
+  const n = parseInt((year ?? "").replace(/\D+/g, " ").trim(), 10);
+  return Number.isFinite(n) ? n : 99;
+}
+
 export default function WhatsappTab({ trekId }: { trekId: string }) {
   const [registrations, setRegistrations] = useState<WhatsappRegistration[]>([]);
   const [groupLink, setGroupLink] = useState<string | null>(null);
@@ -51,6 +72,7 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterBy, setFilterBy] = useState<FilterOption>("all");
+  const [sortBy, setSortBy] = useState<SortOption>("registered");
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -232,7 +254,7 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
   }, [registrations]);
 
   const filtered = useMemo(() => {
-    return registrations.filter((registration) => {
+    const matching = registrations.filter((registration) => {
       const name = registration.user?.fullName ?? registration.guestName ?? "";
       const clubId = registration.user?.clubId ?? "";
       const phone = registration.user?.phoneNumber ?? registration.guestPhoneNumber ?? "";
@@ -257,7 +279,37 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
           return true;
       }
     });
-  }, [registrations, search, filterBy]);
+
+    // registrations arrive in sign-up order, which "registered" keeps.
+    const byName = (a: WhatsappRegistration, b: WhatsappRegistration) =>
+      nameOf(a).localeCompare(nameOf(b));
+    switch (sortBy) {
+      case "nameAsc":
+        return [...matching].sort(byName);
+      case "nameDesc":
+        return [...matching].sort((a, b) => byName(b, a));
+      case "year":
+        return [...matching].sort(
+          (a, b) => yearRank(yearOf(a)) - yearRank(yearOf(b)) || byName(a, b)
+        );
+      case "notJoinedFirst":
+        return [...matching].sort(
+          (a, b) => Number(a.whatsappGroupJoined) - Number(b.whatsappGroupJoined) || byName(a, b)
+        );
+      default:
+        return matching;
+    }
+  }, [registrations, search, filterBy, sortBy]);
+
+  // When sorted by year, a heading starts each year's block.
+  const yearCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of filtered) {
+      const key = yearOf(r) || "Year not set";
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  }, [filtered]);
 
   if (loading) {
     return <div className={styles.loading}>Loading WhatsApp list...</div>;
@@ -374,6 +426,14 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
           ))}
         </select>
 
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)}>
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
         <span className={styles.resultCount}>{filtered.length} shown</span>
       </div>
 
@@ -407,7 +467,15 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
             {isFree ? "No approved participants found." : "Nobody's initial payment is verified yet."}
           </div>
         ) : (
-          filtered.map((registration) => {
+          filtered.map((registration, index) => {
+            const yearKey = yearOf(registration) || "Year not set";
+            const yearHeading =
+              sortBy === "year" &&
+              (index === 0 || (yearOf(filtered[index - 1]) || "Year not set") !== yearKey) ? (
+                <div className={styles.yearBreak}>
+                  {yearKey} <span>({yearCounts.get(yearKey)})</span>
+                </div>
+              ) : null;
             const participant =
               registration.user?.fullName ?? registration.guestName ?? "Unknown Participant";
             const phone = registration.user?.phoneNumber ?? registration.guestPhoneNumber;
@@ -416,7 +484,9 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
             const joined = registration.whatsappGroupJoined;
 
             return (
-              <div key={registration.id} className={joined ? `${styles.row} ${styles.rowJoined}` : styles.row}>
+              <Fragment key={registration.id}>
+              {yearHeading}
+              <div className={joined ? `${styles.row} ${styles.rowJoined}` : styles.row}>
                 <div className={styles.who}>
                   <strong>
                     {participant}
@@ -473,6 +543,7 @@ export default function WhatsappTab({ trekId }: { trekId: string }) {
                   </button>
                 </div>
               </div>
+              </Fragment>
             );
           })
         )}
