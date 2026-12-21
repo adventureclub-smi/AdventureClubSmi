@@ -545,3 +545,34 @@
     padding: 0 12px 12px;
   }
 }
+
+/* Year headings when sorted by year */
+
+.yearBreak {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 4px;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+
+  span {
+    color: var(--color-text-muted);
+    font-weight: 600;
+  }
+
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(245, 245, 245, 0.1);
+  }
+}
+
+.yearBreakFirst {
+  margin-top: 4px;
+}

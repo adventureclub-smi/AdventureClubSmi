@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type React from "react";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
@@ -88,6 +89,40 @@ function sortPeople(list: Person[], sort: SortKey) {
         return byName(a, b);
     }
   });
+}
+
+// When sorted by year, a small heading (with a gap above it) starts each
+// year's block, so 1st / 2nd / 3rd years read as separate groups.
+function withYearBreaks(
+  list: Person[],
+  sort: SortKey,
+  render: (person: Person) => React.ReactNode,
+  as: "div" | "li" = "div"
+) {
+  if (sort !== "year") return list.map(render);
+
+  const counts = new Map<string, number>();
+  for (const p of list) {
+    const key = p.year || "Year not set";
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+
+  const out: React.ReactNode[] = [];
+  let last: string | null = null;
+  list.forEach((person, i) => {
+    const key = person.year || "Year not set";
+    if (key !== last) {
+      const Tag = as;
+      out.push(
+        <Tag key={`year-${key}-${i}`} className={`${styles.yearBreak} ${i === 0 ? styles.yearBreakFirst : ""}`}>
+          {key} <span>({counts.get(key)})</span>
+        </Tag>
+      );
+      last = key;
+    }
+    out.push(render(person));
+  });
+  return out;
 }
 
 const STATUS_WORDS: Record<string, string> = {
@@ -529,7 +564,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                 </h3>
 
                 <div className={styles.list}>
-                  {list.map((person) => (
+                  {withYearBreaks(list, sort, (person) => (
                     <PersonRow
                       key={person.registrationId}
                       person={person}
@@ -550,7 +585,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
             </h3>
 
             <div className={styles.list}>
-              {groups.unassigned.map((person) => (
+              {withYearBreaks(groups.unassigned, sort, (person) => (
                 <PersonRow
                   key={person.registrationId}
                   person={person}
@@ -595,7 +630,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                   </div>
 
                   <ul className={styles.unpaidList}>
-                    {unpaidSorted.map((person) => {
+                    {withYearBreaks(unpaidSorted, unpaidSort, (person) => {
                       const waHref = whatsappHref(person.phoneNumber);
                       return (
                         <li key={person.registrationId} className={styles.unpaidRow}>
@@ -634,7 +669,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                           <DocChips person={person} />
                         </li>
                       );
-                    })}
+                    }, "li")}
                   </ul>
                 </>
               )}
