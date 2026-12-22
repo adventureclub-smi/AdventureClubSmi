@@ -57,13 +57,6 @@ export default function StudentPaymentPage({ registrationId, paymentType }: Prop
         const settingsData = await settingsRes.json();
         if (!active) return;
 
-        // Opened from an email while logged out: log in, then come straight back.
-        if (registrationRes.status === 401) {
-          const here = window.location.pathname + window.location.search;
-          window.location.href = `/login?redirect=${encodeURIComponent(here)}`;
-          return;
-        }
-
         if (!registrationRes.ok || !settingsRes.ok) {
           setError(registrationData?.message || "Unable to load payment details.");
           return;

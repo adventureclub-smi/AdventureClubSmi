@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/current-user";
-import {
-  canAccessRegistrationPayment,
-  parsePaymentLeg,
-  paymentBlockReason,
-} from "@/lib/payment-eligibility";
+import { parsePaymentLeg, paymentBlockReason } from "@/lib/payment-eligibility";
 
 export async function GET(
   req: NextRequest,
@@ -43,14 +38,6 @@ export async function GET(
         {
           status: 404,
         }
-      );
-    }
-
-    const viewer = await getCurrentUser();
-    if (!canAccessRegistrationPayment(registration, viewer)) {
-      return NextResponse.json(
-        { message: viewer ? "This payment link belongs to another account." : "Please log in to see this payment." },
-        { status: viewer ? 403 : 401 }
       );
     }
 

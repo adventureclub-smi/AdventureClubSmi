@@ -1,4 +1,6 @@
 // Server-side gate for the student payment page and payment-proof submit.
+// Anyone with the link can open the page and pay (on purpose, so a friend
+// or parent can pay too); this only decides WHETHER the payment is open.
 //
 // Approval emails carry a direct "Pay" link, so the page can't rely on the
 // dashboard hiding the button: if an admin approves someone by mistake and
@@ -17,17 +19,6 @@ type RegistrationForPayment = {
   finalPaymentPaid: boolean;
   finalPaymentNoShow?: boolean | null;
 };
-
-type Viewer = { id: string; role: string } | null;
-
-// A member's registration can only be paid for by that member (or an
-// admin). Guest registrations have no account to log in with, so they're
-// left open — they only get a link if an admin shares one.
-export function canAccessRegistrationPayment(registration: RegistrationForPayment, viewer: Viewer) {
-  if (!registration.userId) return true;
-  if (!viewer) return false;
-  return viewer.role === "admin" || viewer.id === registration.userId;
-}
 
 // null when this leg can be paid right now, otherwise the message to show.
 export function paymentBlockReason(registration: RegistrationForPayment, leg: PaymentLeg): string | null {
