@@ -49,7 +49,7 @@ const homeLink: NavLink = { href: "/", label: "Home Page", icon: House };
 
 const adminLink: NavLink = { href: "/admin", label: "Admin Panel", icon: ShieldCheck };
 
-// Core team, admins and the faculty head — same rule as equipmentPermissions().
+// Core team (by club role) and the faculty head — same rule as equipmentPermissions().
 const equipmentLink: NavLink = { href: "/dashboard/equipment", label: "Equipment", icon: Backpack };
 
 export default function Sidebar() {
@@ -68,8 +68,7 @@ export default function Sidebar() {
         const data = await res.json();
         setIsAdmin(data?.role === "admin");
         setCanSeeEquipment(
-          data?.role === "admin" ||
-            isCoreTeamRole(data?.clubRole || "Pending") ||
+          isCoreTeamRole(data?.clubRole || "Pending") ||
             data?.clubRole === FACULTY_HEAD_ROLE
         );
       } catch {

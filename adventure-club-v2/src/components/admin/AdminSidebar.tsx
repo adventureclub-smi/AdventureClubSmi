@@ -126,7 +126,10 @@ export default function AdminSidebar({
       )
     : links;
 
-  const visibleLinks = tierLinks;
+  // Equipment is for core team members only, whatever their admin access.
+  const visibleLinks = isCoreTeamRole(clubRole)
+    ? tierLinks
+    : tierLinks.filter((link) => isGroup(link) || link.href !== "/admin/equipment");
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });

@@ -39,7 +39,9 @@ export function equipmentPermissions(user: Viewer | null): EquipmentPermissions 
   }
 
   const isFacultyHead = user.clubRole === FACULTY_HEAD_ROLE;
-  const isTeam = user.role === "admin" || isCoreTeamRole(user.clubRole);
+  // Club role decides it, not admin access: students given admin access for
+  // bookings/payments (club role Member, Pending, ...) must not see equipment.
+  const isTeam = isCoreTeamRole(user.clubRole);
   const isPresident = user.clubRole === PRESIDENT_ROLE;
   const isEquipmentHead = user.clubRole === EQUIPMENT_HEAD_ROLE;
 
