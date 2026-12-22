@@ -30,8 +30,7 @@ import {
 } from "lucide-react";
 
 import {
-  APPROVAL_SLOTS,
-  type ApprovalSlot,
+  canApproveCheckout,
   EQUIPMENT_CATEGORIES,
   daysUntilReturn,
   formatEquipmentDate,
@@ -93,10 +92,12 @@ type Checkout = {
   requestedById: string;
   requestedByName: string;
   decidedByName: string | null;
+  approverId: string | null;
+  approverName: string | null;
+  approverRole: string | null;
+  // Older requests that needed both of these.
   presidentApprovedByName: string | null;
-  presidentApprovedAt: string | null;
   equipmentHeadApprovedByName: string | null;
-  equipmentHeadApprovedAt: string | null;
   decidedAt: string | null;
   rejectReason: string | null;
   returnedAt: string | null;
@@ -111,8 +112,7 @@ type Me = {
   phone: string;
   clubRole: string;
   canRequest: boolean;
-  canApprove: boolean;
-  approvalSlot: ApprovalSlot | null;
+  isPresident: boolean;
   canDelete: boolean;
   canManageInventory: boolean;
   isFacultyHead: boolean;
@@ -123,6 +123,7 @@ type Data = {
   items: Item[];
   checkouts: Checkout[];
   treks: { id: string; title: string; date: string; type: string }[];
+  approvers: { id: string; name: string; clubRole: string }[];
 };
 
 type Tab = "cart" | "requests" | "out" | "inventory" | "history";
@@ -138,11 +139,6 @@ async function postJson(url: string, body: unknown, method = "POST") {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Something went wrong.");
   return data;
-}
-
-// Name of whoever approved this request in that slot, or null.
-function approvedBy(checkout: Checkout, slot: ApprovalSlot) {
-  return slot === "president" ? checkout.presidentApprovedByName : checkout.equipmentHeadApprovedByName;
 }
 
 function dueLabel(checkout: Checkout) {
@@ -200,7 +196,7 @@ export default function EquipmentCenter() {
     tab ||
     (me.isFacultyHead
       ? "out"
-      : me.canApprove && pending.some((c) => !approvedBy(c, me.approvalSlot!))
+      : pending.some((c) => canApproveCheckout(me, c))
         ? "requests"
         : me.canRequest
           ? "cart"
@@ -221,8 +217,8 @@ export default function EquipmentCenter() {
           <h1>Equipment</h1>
           <p className={styles.muted}>
             Club gear kept in the college store. Pick what you need, say when it comes back, and
-            both the President and the Equipment Head approve it. The faculty head and club heads are
-            emailed when gear goes out and when it comes back.
+            choose who approves it. The faculty head and club heads are emailed when gear goes out
+            and when it comes back.
           </p>
         </div>
 
@@ -300,7 +296,7 @@ function CartTab({
   onDone: () => Promise<void>;
   goInventory: () => void;
 }) {
-  const { items, me, treks } = data;
+  const { items, me, treks, approvers } = data;
   const today = toDateInputValue(new Date());
 
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -312,6 +308,7 @@ function CartTab({
   const [takeOutDate, setTakeOutDate] = useState(today);
   const [returnDate, setReturnDate] = useState("");
   const [notes, setNotes] = useState("");
+  const [approverId, setApproverId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
 
@@ -343,6 +340,7 @@ function CartTab({
     if (returnDate < takeOutDate) {
       return setMessage({ tone: "error", text: "The return date can't be before the take-out date." });
     }
+    if (!approverId) return setMessage({ tone: "error", text: "Pick who should approve it." });
 
     setSubmitting(true);
     try {
@@ -355,6 +353,7 @@ function CartTab({
         takeOutDate,
         returnDate,
         notes,
+        approverId,
       });
       setCart({});
       setNotes("");
@@ -540,12 +539,26 @@ function CartTab({
           />
         </label>
 
+        <label className={styles.field}>
+          <span>Approval by</span>
+          <select value={approverId} onChange={(e) => setApproverId(e.target.value)}>
+            <option value="">Choose who approves...</option>
+            {approvers.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.clubRole} – {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
         {message && <p className={message.tone === "error" ? styles.error : styles.ok}>{message.text}</p>}
 
         <button type="button" className={styles.primaryWide} disabled={submitting} onClick={submit}>
           {submitting ? "Sending..." : "Send for approval"}
         </button>
-        <p className={styles.hint}>Needs approval from both the President and the Equipment Head.</p>
+        <p className={styles.hint}>
+          They get an email to approve it. Once approved, the faculty head and club heads are emailed.
+        </p>
       </aside>
     </div>
   );
@@ -583,7 +596,7 @@ function CheckoutList({
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  PENDING: "Waiting for approvals",
+  PENDING: "Waiting for approval",
   APPROVED: "Out of store",
   RETURNED: "Returned",
   REJECTED: "Not approved",
@@ -662,15 +675,12 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
 
       {checkout.status === "PENDING" && (
         <div className={styles.approvals}>
-          {APPROVAL_SLOTS.map(({ slot, label }) => {
-            const name = approvedBy(checkout, slot);
-            return (
-              <span key={slot} className={name ? styles.approvalDone : styles.approvalWaiting}>
-                {name ? <Check size={13} /> : <CalendarDays size={13} />}
-                {label}: {name ? `approved (${name})` : "waiting"}
-              </span>
-            );
-          })}
+          <span className={styles.approvalWaiting}>
+            <CalendarDays size={13} />
+            {checkout.approverName
+              ? `Waiting for ${checkout.approverName} (${checkout.approverRole})`
+              : "Waiting for the President"}
+          </span>
         </div>
       )}
 
@@ -679,12 +689,7 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
         {checkout.status === "REJECTED" && checkout.decidedByName && ` · Rejected by ${checkout.decidedByName}`}
         {checkout.status !== "PENDING" &&
           checkout.status !== "REJECTED" &&
-          checkout.presidentApprovedByName &&
-          checkout.equipmentHeadApprovedByName &&
-          ` · Approved by ${checkout.presidentApprovedByName} (President) and ${checkout.equipmentHeadApprovedByName} (Equipment Head)`}
-        {checkout.status !== "PENDING" &&
-          checkout.status !== "REJECTED" &&
-          !(checkout.presidentApprovedByName && checkout.equipmentHeadApprovedByName) &&
+          checkout.status !== "CANCELLED" &&
           checkout.decidedByName &&
           ` · Approved by ${checkout.decidedByName}`}
         {checkout.returnedAt &&
@@ -717,13 +722,11 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
 
       {!mode && (
         <div className={styles.actions}>
-          {checkout.status === "PENDING" && me.approvalSlot && (
+          {checkout.status === "PENDING" && canApproveCheckout(me, checkout) && (
             <>
-              {!approvedBy(checkout, me.approvalSlot) && (
-                <button type="button" className={styles.primary} disabled={busy} onClick={() => act("approve")}>
-                  <Check size={15} /> Approve as {me.approvalSlot === "president" ? "President" : "Equipment Head"}
-                </button>
-              )}
+              <button type="button" className={styles.primary} disabled={busy} onClick={() => act("approve")}>
+                <Check size={15} /> Approve
+              </button>
               <button type="button" className={styles.dangerOutline} onClick={() => setMode("reject")}>
                 <X size={15} /> Reject
               </button>

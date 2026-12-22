@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Backpack, CalendarDays, TriangleAlert, User } from "lucide-react";
 
-import { daysUntilReturn, formatEquipmentDate, isOverdue } from "@/lib/equipment-shared";
+import { canApproveCheckout, daysUntilReturn, formatEquipmentDate, isOverdue } from "@/lib/equipment-shared";
 import styles from "./EquipmentDashboardCard.module.scss";
 
 type Checkout = {
   id: string;
   status: string;
   purpose: string;
-  presidentApprovedByName?: string | null;
-  equipmentHeadApprovedByName?: string | null;
+  approverId?: string | null;
   takenByName: string;
   takenByPhone: string | null;
   takeOutDate: string;
@@ -21,7 +20,7 @@ type Checkout = {
 };
 
 type Data = {
-  me: { isFacultyHead: boolean; canApprove: boolean; approvalSlot: "president" | "equipmentHead" | null };
+  me: { id: string; clubRole: string; isFacultyHead: boolean };
   checkouts: Checkout[];
 };
 
@@ -59,12 +58,8 @@ export default function EquipmentDashboardCard() {
     .sort((a, b) => new Date(a.returnDate).getTime() - new Date(b.returnDate).getTime());
   const pendingList = data.checkouts.filter((c) => c.status === "PENDING");
   const pending = pendingList.length;
-  // Requests still missing THIS viewer's approval (President or Equipment Head).
-  const needsMe = data.me.approvalSlot
-    ? pendingList.filter((c) =>
-        data.me.approvalSlot === "president" ? !c.presidentApprovedByName : !c.equipmentHeadApprovedByName
-      ).length
-    : 0;
+  // Requests this viewer was picked to approve (the President sees all).
+  const needsMe = pendingList.filter((c) => canApproveCheckout(data.me, c)).length;
   const overdue = out.filter((c) => isOverdue(c)).length;
   const itemsOut = out.reduce((sum, c) => sum + c.items.reduce((s, i) => s + i.quantity, 0), 0);
 

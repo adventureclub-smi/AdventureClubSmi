@@ -7,9 +7,11 @@ import {
   notifyEquipmentApproved,
   notifyEquipmentReturned,
 } from "@/lib/equipment";
+import { canApproveCheckout } from "@/lib/equipment-shared";
 
-// Move a checkout along: approve / reject (heads), return (heads, logistics
-// team, or whoever requested it), cancel (the requester, while pending).
+// Move a checkout along: approve / reject (the picked approver or the
+// President), return (inventory managers or the requester), cancel (the
+// requester or an approver, while pending), delete.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   const permissions = equipmentPermissions(user);
@@ -38,11 +40,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ success: true });
   }
 
+  const canDecide = canApproveCheckout(user, checkout);
+
   if (action === "approve" || action === "reject") {
-    const slot = permissions.approvalSlot;
-    if (!slot) {
+    if (!canDecide) {
       return NextResponse.json(
-        { message: "Only the President and the Equipment Head can approve." },
+        {
+          message: checkout.approverName
+            ? `Only ${checkout.approverName} or the President can approve this one.`
+            : "Only the President can approve this one.",
+        },
         { status: 403 }
       );
     }
@@ -50,28 +57,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ message: "This request was already handled." }, { status: 400 });
     }
 
+    const now = new Date();
+
     if (action === "reject") {
       const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : null;
-      const updated = await prisma.equipmentCheckout.update({
-        where: { id },
+      await prisma.equipmentCheckout.updateMany({
+        where: { id, status: "PENDING" },
         data: {
           status: "REJECTED",
           decidedById: user.id,
           decidedByName: user.fullName,
-          decidedAt: new Date(),
+          decidedAt: now,
           rejectReason: reason,
         },
       });
-      return NextResponse.json(updated);
+      return NextResponse.json(await prisma.equipmentCheckout.findUnique({ where: { id } }));
     }
 
-    const approvedField = slot === "president" ? "presidentApprovedById" : "equipmentHeadApprovedById";
-    if (checkout[approvedField]) {
-      return NextResponse.json({ message: "You've already approved this one." }, { status: 400 });
-    }
-
-    // Check stock on each approval, so the second approver never sends out
-    // gear that's already gone with someone else.
+    // Stock may have gone out with another request since this one was filed.
     const usage = await equipmentUsage();
     const equipment = await prisma.equipment.findMany({
       where: { id: { in: checkout.items.map((i) => i.equipmentId) } },
@@ -87,41 +90,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
     }
 
-    const now = new Date();
-    // Conditional writes: if both heads tap Approve at the same moment, each
-    // records its own half and exactly one of them flips the status below.
-    await prisma.equipmentCheckout.updateMany({
-      // Missing and null both mean "not approved yet" (older requests
-      // predate these fields, and a plain null match skips missing ones).
-      where: {
-        id,
-        status: "PENDING",
-        OR: [{ [approvedField]: null }, { [approvedField]: { isSet: false } }],
-      },
-      data:
-        slot === "president"
-          ? { presidentApprovedById: user.id, presidentApprovedByName: user.fullName, presidentApprovedAt: now }
-          : { equipmentHeadApprovedById: user.id, equipmentHeadApprovedByName: user.fullName, equipmentHeadApprovedAt: now },
+    // Conditional write so a double tap (or approver + President at once)
+    // approves and emails exactly once.
+    const flipped = await prisma.equipmentCheckout.updateMany({
+      where: { id, status: "PENDING" },
+      data: { status: "APPROVED", decidedById: user.id, decidedByName: user.fullName, decidedAt: now },
     });
-
-    const current = await prisma.equipmentCheckout.findUnique({ where: { id } });
-    if (current && current.status === "PENDING" && current.presidentApprovedById && current.equipmentHeadApprovedById) {
-      const flipped = await prisma.equipmentCheckout.updateMany({
-        where: { id, status: "PENDING" },
-        data: { status: "APPROVED", decidedById: user.id, decidedByName: user.fullName, decidedAt: now },
-      });
-      const updated = await prisma.equipmentCheckout.findUnique({ where: { id } });
-      if (flipped.count === 1 && updated) {
-        try {
-          await notifyEquipmentApproved(updated);
-        } catch (error) {
-          console.error("Equipment approval email failed:", error);
-        }
+    const updated = await prisma.equipmentCheckout.findUnique({ where: { id } });
+    if (flipped.count === 1 && updated) {
+      try {
+        await notifyEquipmentApproved(updated);
+      } catch (error) {
+        console.error("Equipment approval email failed:", error);
       }
-      return NextResponse.json(updated);
     }
-
-    return NextResponse.json(current);
+    return NextResponse.json(updated);
   }
 
   if (action === "return") {
@@ -153,7 +136,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   if (action === "cancel") {
-    if (!(isRequester || permissions.canApprove || permissions.canManageInventory)) {
+    if (!(isRequester || canDecide || permissions.canManageInventory)) {
       return NextResponse.json({ message: "Not allowed" }, { status: 403 });
     }
     if (checkout.status !== "PENDING") {

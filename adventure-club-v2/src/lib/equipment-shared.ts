@@ -5,19 +5,37 @@ export const FACULTY_ROLE = "Faculty";
 
 export const EQUIPMENT_HEAD_ROLE = "Equipment Head";
 
-// Gear leaves the store only once BOTH of these have approved, in either
-// order. Each request records one approval per slot.
-export type ApprovalSlot = "president" | "equipmentHead";
-export const APPROVAL_SLOTS: { slot: ApprovalSlot; role: string; label: string }[] = [
-  { slot: "president", role: "President", label: "President" },
-  { slot: "equipmentHead", role: EQUIPMENT_HEAD_ROLE, label: "Equipment Head" },
-];
+// Whoever filing a request picks under "Approval by" approves it; the
+// President can approve (or reject) any request too.
+export const PRESIDENT_ROLE = "President";
 
-export function approvalSlotFor(clubRole: string): ApprovalSlot | null {
-  return APPROVAL_SLOTS.find((s) => s.role === clubRole)?.slot ?? null;
+export function canApproveCheckout(
+  viewer: { id: string; clubRole: string },
+  checkout: { approverId?: string | null }
+) {
+  return viewer.clubRole === PRESIDENT_ROLE || (!!checkout.approverId && checkout.approverId === viewer.id);
 }
 
-// Besides the two approvers, these can add/edit/remove items.
+// Order the "Approval by" list: President first, then the heads, then teams.
+export const APPROVER_ROLE_ORDER = [
+  "President",
+  "Equipment Head",
+  "Logistics Head",
+  "Event Head",
+  "Treasurer",
+  "Finance Head",
+  "Marketing Head",
+  "Visual Team Head",
+  "Guides",
+  "Logistics Team",
+  "Event Team",
+  "Finance Team",
+  "Marketing Team",
+  "Visual Team",
+  "Web & Tech Team",
+];
+
+// Besides the President and the Equipment Head, these can add/edit/remove items.
 export const EQUIPMENT_INVENTORY_ROLES = new Set(["Admin", "Logistics Head", "Logistics Team"]);
 
 export const EQUIPMENT_CATEGORIES = [

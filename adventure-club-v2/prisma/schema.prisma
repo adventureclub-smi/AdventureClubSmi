@@ -1635,7 +1635,15 @@ model EquipmentCheckout {
 
   status String @default("PENDING")
 
-  // Both must approve before the gear counts as out (status APPROVED).
+  // The core member the requester picked to approve it (the President can
+  // also approve any request).
+  approverId String? @db.ObjectId
+
+  approverName String?
+
+  approverRole String?
+
+  // Older requests: when both the President and the Equipment Head had to approve.
   presidentApprovedById String? @db.ObjectId
 
   presidentApprovedByName String?

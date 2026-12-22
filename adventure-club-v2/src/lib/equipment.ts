@@ -7,8 +7,8 @@ import { isCoreTeamRole } from "@/lib/core-team-roles";
 import {
   FACULTY_HEAD_ROLE,
   EQUIPMENT_HEAD_ROLE,
-  approvalSlotFor,
-  type ApprovalSlot,
+  PRESIDENT_ROLE,
+  APPROVER_ROLE_ORDER,
   EQUIPMENT_INVENTORY_ROLES,
   formatEquipmentDate,
 } from "@/lib/equipment-shared";
@@ -19,8 +19,8 @@ type Viewer = { role: string; clubRole: string };
 export type EquipmentPermissions = {
   canView: boolean;
   canRequest: boolean;
-  canApprove: boolean;
-  approvalSlot: ApprovalSlot | null;
+  // The President can approve any request; others only the ones naming them.
+  isPresident: boolean;
   canManageInventory: boolean;
   canDelete: boolean;
   isFacultyHead: boolean;
@@ -31,8 +31,7 @@ export function equipmentPermissions(user: Viewer | null): EquipmentPermissions 
     return {
       canView: false,
       canRequest: false,
-      canApprove: false,
-      approvalSlot: null,
+      isPresident: false,
       canManageInventory: false,
       canDelete: false,
       isFacultyHead: false,
@@ -41,17 +40,16 @@ export function equipmentPermissions(user: Viewer | null): EquipmentPermissions 
 
   const isFacultyHead = user.clubRole === FACULTY_HEAD_ROLE;
   const isTeam = user.role === "admin" || isCoreTeamRole(user.clubRole);
-  const approvalSlot = approvalSlotFor(user.clubRole);
-  const canApprove = approvalSlot !== null;
+  const isPresident = user.clubRole === PRESIDENT_ROLE;
+  const isEquipmentHead = user.clubRole === EQUIPMENT_HEAD_ROLE;
 
   return {
     canView: isTeam || isFacultyHead,
     canRequest: isTeam || isFacultyHead,
-    canApprove,
-    approvalSlot,
-    // Deleting requests/history: the two approvers and the Admin account.
-    canDelete: canApprove || user.clubRole === "Admin",
-    canManageInventory: canApprove || EQUIPMENT_INVENTORY_ROLES.has(user.clubRole),
+    isPresident,
+    // Deleting requests/history: President, Equipment Head and the Admin account.
+    canDelete: isPresident || isEquipmentHead || user.clubRole === "Admin",
+    canManageInventory: isPresident || isEquipmentHead || EQUIPMENT_INVENTORY_ROLES.has(user.clubRole),
     isFacultyHead,
   };
 }
@@ -77,16 +75,34 @@ export async function equipmentUsage() {
   return { out, pending };
 }
 
+// Core members anyone filing a request can pick under "Approval by"
+// (everyone on the core team except the shared Admin account).
+export async function listApprovers() {
+  const users = await prisma.user.findMany({
+    where: { clubRole: { in: APPROVER_ROLE_ORDER } },
+    select: { id: true, fullName: true, clubRole: true },
+  });
+  return users
+    .map((u) => ({ id: u.id, name: u.fullName.trim(), clubRole: u.clubRole }))
+    .sort(
+      (a, b) =>
+        APPROVER_ROLE_ORDER.indexOf(a.clubRole) - APPROVER_ROLE_ORDER.indexOf(b.clubRole) ||
+        a.name.localeCompare(b.name)
+    );
+}
+
 // ---------- emails ----------
-// The faculty head and the club heads below are emailed when gear actually
-// leaves the store (approved) and when it comes back. Requests and
-// decisions show up on the Equipment page and dashboard instead.
+// A new request emails only the person picked to approve it. Once approved
+// (gear leaves the store) and when it comes back, the faculty head and the
+// club heads below are emailed.
 const EQUIPMENT_EMAIL_ROLES = [
   FACULTY_HEAD_ROLE,
-  "President",
+  PRESIDENT_ROLE,
   EQUIPMENT_HEAD_ROLE,
   "Logistics Head",
+  "Finance Head",
   "Event Head",
+  "Marketing Head",
 ];
 
 // Local testing runs against the live database and real inboxes — setting
@@ -136,6 +152,25 @@ async function sendAll(to: string[], subject: string, html: string) {
   await Promise.allSettled(unique.map((email) => sendEmail({ to: email, subject, html })));
 }
 
+export async function notifyApproverOfRequest(checkout: EquipmentCheckout) {
+  if (!checkout.approverId) return;
+  const approver = await prisma.user.findUnique({
+    where: { id: checkout.approverId },
+    select: { email: true },
+  });
+  if (!approver?.email) return;
+  await sendAll(
+    [approver.email],
+    `Equipment request waiting for your approval: ${checkout.purpose}`,
+    emailShell(`
+      <h2>An equipment request needs your approval</h2>
+      <p>${escapeHtml(checkout.requestedByName)} wants to take the following out of the college store and picked you to approve it.</p>
+      ${detailsBlock(checkout)}
+      ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Approve or reject")}
+    `)
+  );
+}
+
 export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
   const recipients = await emailsOfRoles(EQUIPMENT_EMAIL_ROLES);
   await sendAll(
@@ -143,7 +178,7 @@ export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
     `Club equipment going out: ${checkout.purpose} (back by ${formatEquipmentDate(checkout.returnDate)})`,
     emailShell(`
       <h2>Club equipment is being taken out</h2>
-      <p>The following equipment has been approved to leave the college store${checkout.presidentApprovedByName && checkout.equipmentHeadApprovedByName ? ` (approved by ${escapeHtml(checkout.presidentApprovedByName)}, President, and ${escapeHtml(checkout.equipmentHeadApprovedByName)}, Equipment Head)` : ""}.</p>
+      <p>The following equipment has been approved to leave the college store${checkout.decidedByName ? ` (approved by ${escapeHtml(checkout.decidedByName)})` : ""}.</p>
       ${detailsBlock(checkout)}
       ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Track equipment")}
     `)

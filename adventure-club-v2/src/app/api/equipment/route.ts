@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
-import { equipmentPermissions, equipmentUsage } from "@/lib/equipment";
+import { equipmentPermissions, equipmentUsage, listApprovers } from "@/lib/equipment";
 
 // Everything the Equipment page needs in one go: the viewer's permissions,
 // the inventory with live availability, recent checkouts, and the upcoming
@@ -16,7 +16,7 @@ export async function GET() {
 
   const recentCutoff = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
 
-  const [equipment, usage, checkouts, treks] = await Promise.all([
+  const [equipment, usage, checkouts, treks, approvers] = await Promise.all([
     prisma.equipment.findMany({
       where: { archived: false },
       orderBy: [{ category: "asc" }, { name: "asc" }],
@@ -32,6 +32,7 @@ export async function GET() {
       select: { id: true, title: true, date: true, type: true },
       take: 30,
     }),
+    listApprovers(),
   ]);
 
   const items = equipment.map((item) => {
@@ -55,5 +56,6 @@ export async function GET() {
     items,
     checkouts,
     treks,
+    approvers,
   });
 }

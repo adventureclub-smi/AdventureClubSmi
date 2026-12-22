@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
-import { equipmentPermissions, equipmentUsage } from "@/lib/equipment";
+import { equipmentPermissions, equipmentUsage, listApprovers, notifyApproverOfRequest } from "@/lib/equipment";
 import { parseEquipmentDate } from "@/lib/equipment-shared";
 
 // Clear history: delete every finished request (returned, rejected,
@@ -45,6 +45,11 @@ export async function POST(request: Request) {
   }
   if (returnDate < takeOutDate) {
     return NextResponse.json({ message: "The return date can't be before the take-out date." }, { status: 400 });
+  }
+
+  const approver = (await listApprovers()).find((a) => a.id === body.approverId);
+  if (!approver) {
+    return NextResponse.json({ message: "Pick who should approve it." }, { status: 400 });
   }
 
   // Merge duplicate lines and drop empty ones.
@@ -93,9 +98,17 @@ export async function POST(request: Request) {
       status: "PENDING",
       requestedById: user.id,
       requestedByName: user.fullName,
+      approverId: approver.id,
+      approverName: approver.name,
+      approverRole: approver.clubRole,
     },
   });
 
+  try {
+    await notifyApproverOfRequest(checkout);
+  } catch (error) {
+    console.error("Equipment request email failed:", error);
+  }
 
   return NextResponse.json(checkout);
 }
