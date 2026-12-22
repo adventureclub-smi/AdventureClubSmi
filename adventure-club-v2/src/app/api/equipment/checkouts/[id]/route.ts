@@ -5,7 +5,6 @@ import {
   equipmentPermissions,
   equipmentUsage,
   notifyEquipmentApproved,
-  notifyEquipmentRejected,
   notifyEquipmentReturned,
 } from "@/lib/equipment";
 
@@ -69,8 +68,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
 
     try {
+      // Only the faculty head is emailed, and only when gear goes out.
       if (action === "approve") await notifyEquipmentApproved(updated);
-      else await notifyEquipmentRejected(updated);
     } catch (error) {
       console.error("Equipment decision email failed:", error);
     }

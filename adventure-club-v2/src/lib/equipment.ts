@@ -68,10 +68,13 @@ export async function equipmentUsage() {
 }
 
 // ---------- emails ----------
+// Only people whose club role is Faculty Head are emailed, and only when
+// gear actually leaves the store (approved) and when it comes back.
+// Requests and decisions show up on the Equipment page and dashboard instead.
 
 // Local testing runs against the live database and real inboxes — setting
 // EQUIPMENT_EMAILS_OFF=1 for a dev run keeps test requests from emailing
-// the faculty head or the club heads.
+// the faculty head.
 function emailsOff() {
   return process.env.EQUIPMENT_EMAILS_OFF === "1";
 }
@@ -116,20 +119,6 @@ async function sendAll(to: string[], subject: string, html: string) {
   await Promise.allSettled(unique.map((email) => sendEmail({ to: email, subject, html })));
 }
 
-export async function notifyEquipmentRequested(checkout: EquipmentCheckout) {
-  const heads = await emailsOfRoles(["President", "Logistics Head"]);
-  await sendAll(
-    heads,
-    `Equipment request needs approval: ${checkout.purpose}`,
-    emailShell(`
-      <h2>New equipment request</h2>
-      <p>${escapeHtml(checkout.requestedByName)} wants to take equipment out of the store. It needs your approval.</p>
-      ${detailsBlock(checkout)}
-      ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Review request")}
-    `)
-  );
-}
-
 export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
   const faculty = await emailsOfRoles([FACULTY_HEAD_ROLE]);
   await sendAll(
@@ -140,40 +129,6 @@ export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
       <p>The following equipment has been approved to leave the college store${checkout.decidedByName ? ` (approved by ${escapeHtml(checkout.decidedByName)})` : ""}.</p>
       ${detailsBlock(checkout)}
       ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Track equipment")}
-    `)
-  );
-
-  const requester = await prisma.user.findUnique({
-    where: { id: checkout.requestedById },
-    select: { email: true },
-  });
-  if (requester?.email) {
-    await sendAll(
-      [requester.email],
-      `Approved: your equipment request for ${checkout.purpose}`,
-      emailShell(`
-        <h2>Your equipment request is approved</h2>
-        <p>You can collect it from the store. Please return everything by <strong>${formatEquipmentDate(checkout.returnDate)}</strong>.</p>
-        ${detailsBlock(checkout)}
-      `)
-    );
-  }
-}
-
-export async function notifyEquipmentRejected(checkout: EquipmentCheckout) {
-  const requester = await prisma.user.findUnique({
-    where: { id: checkout.requestedById },
-    select: { email: true },
-  });
-  if (!requester?.email) return;
-
-  await sendAll(
-    [requester.email],
-    `Not approved: your equipment request for ${checkout.purpose}`,
-    emailShell(`
-      <h2>Your equipment request was not approved</h2>
-      ${checkout.rejectReason ? `<p><strong>Reason:</strong> ${escapeHtml(checkout.rejectReason)}</p>` : ""}
-      ${detailsBlock(checkout)}
     `)
   );
 }

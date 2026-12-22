@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/current-user";
-import { equipmentPermissions, equipmentUsage, notifyEquipmentRequested } from "@/lib/equipment";
+import { equipmentPermissions, equipmentUsage } from "@/lib/equipment";
 import { parseEquipmentDate } from "@/lib/equipment-shared";
 
 // File a request to take equipment out (the "cart" checkout).
@@ -80,11 +80,6 @@ export async function POST(request: Request) {
     },
   });
 
-  try {
-    await notifyEquipmentRequested(checkout);
-  } catch (error) {
-    console.error("Equipment request email failed:", error);
-  }
 
   return NextResponse.json(checkout);
 }
