@@ -63,6 +63,15 @@ export async function GET() {
       orderBy: { date: "asc" },
     });
 
+    // A trek whose date has passed (a full day after its start, so an
+    // overnight trek isn't pushed back mid-trip) but that the admin hasn't
+    // marked Completed yet still shows, just after the upcoming ones, so the
+    // next trek is the default tab. The sort is stable, so each group keeps
+    // its date order.
+    const isOver = (trek: { date: Date }) =>
+      trek.date.getTime() + 24 * 60 * 60 * 1000 < now.getTime();
+    liveTreks.sort((a, b) => Number(isOver(a)) - Number(isOver(b)));
+
     if (liveTreks.length > 0) {
       const trekIds = liveTreks.map((trek) => trek.id);
 

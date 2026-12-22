@@ -136,7 +136,8 @@ export default function Dashboard() {
   // Multiple simultaneous registrations can each be at a different journey
   // stage — rather than stacking a full card per trek, the student picks
   // which one to view via the tabs above the card, defaulting to the
-  // soonest-dated trek (entries already arrive sorted that way). The hero
+  // next upcoming trek (entries arrive sorted that way, with treks whose
+  // date has passed moved to the end). The hero
   // banner's CTA follows that same selection.
   const selectedEntry =
     nextTreks.find((entry) => entry.trek.id === selectedTrekId) || nextTreks[0];
