@@ -5,15 +5,36 @@ export const FACULTY_ROLE = "Faculty";
 
 export const EQUIPMENT_HEAD_ROLE = "Equipment Head";
 
-// Whoever filing a request picks under "Approval by" approves it; the
-// President can approve (or reject) any request too.
+// Every request needs a President's approval AND the approval of whoever
+// was picked under "Approval by" (one approval if the pick is a President).
+// Either of them can reject.
 export const PRESIDENT_ROLE = "President";
 
-export function canApproveCheckout(
-  viewer: { id: string; clubRole: string },
-  checkout: { approverId?: string | null }
-) {
+type ApprovalState = {
+  approverId?: string | null;
+  approverRole?: string | null;
+  approverApprovedAt?: string | Date | null;
+  presidentApprovedById?: string | null;
+};
+
+// The picked approver's own approval is needed (not just a President's).
+export function needsApproverApproval(checkout: ApprovalState) {
+  return !!checkout.approverId && checkout.approverRole !== PRESIDENT_ROLE;
+}
+
+export function isFullyApproved(checkout: ApprovalState) {
+  return !!checkout.presidentApprovedById && (!needsApproverApproval(checkout) || !!checkout.approverApprovedAt);
+}
+
+// May approve or reject this request at all.
+export function canApproveCheckout(viewer: { id: string; clubRole: string }, checkout: ApprovalState) {
   return viewer.clubRole === PRESIDENT_ROLE || (!!checkout.approverId && checkout.approverId === viewer.id);
+}
+
+// Still has an approval of their own to give on this request.
+export function awaitsMyApproval(viewer: { id: string; clubRole: string }, checkout: ApprovalState) {
+  if (viewer.clubRole === PRESIDENT_ROLE && !checkout.presidentApprovedById) return true;
+  return needsApproverApproval(checkout) && checkout.approverId === viewer.id && !checkout.approverApprovedAt;
 }
 
 // Order the "Approval by" list: President first, then the heads, then teams.

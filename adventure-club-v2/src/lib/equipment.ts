@@ -146,25 +146,37 @@ function detailsBlock(checkout: EquipmentCheckout) {
   `;
 }
 
+function approvedByText(checkout: EquipmentCheckout) {
+  const names: string[] = [];
+  if (checkout.presidentApprovedByName) names.push(`${checkout.presidentApprovedByName}, President`);
+  if (checkout.approverApprovedAt && checkout.approverName) {
+    names.push(`${checkout.approverName}, ${checkout.approverRole}`);
+  }
+  return names.length ? names.join(" and ") : checkout.decidedByName || "";
+}
+
 async function sendAll(to: string[], subject: string, html: string) {
   if (emailsOff()) return;
   const unique = [...new Set(to)];
   await Promise.allSettled(unique.map((email) => sendEmail({ to: email, subject, html })));
 }
 
+// The picked approver and the Presidents (whose approval is always needed).
 export async function notifyApproverOfRequest(checkout: EquipmentCheckout) {
-  if (!checkout.approverId) return;
-  const approver = await prisma.user.findUnique({
-    where: { id: checkout.approverId },
+  const users = await prisma.user.findMany({
+    where: {
+      OR: [{ clubRole: PRESIDENT_ROLE }, ...(checkout.approverId ? [{ id: checkout.approverId }] : [])],
+    },
     select: { email: true },
   });
-  if (!approver?.email) return;
+  const to = users.map((u) => u.email).filter(Boolean);
+  if (to.length === 0) return;
   await sendAll(
-    [approver.email],
+    to,
     `Equipment request waiting for your approval: ${checkout.purpose}`,
     emailShell(`
       <h2>An equipment request needs your approval</h2>
-      <p>${escapeHtml(checkout.requestedByName)} wants to take the following out of the college store and picked you to approve it.</p>
+      <p>${escapeHtml(checkout.requestedByName)} wants to take the following out of the college store. It needs approval from ${checkout.approverName && checkout.approverRole !== PRESIDENT_ROLE ? `${escapeHtml(checkout.approverName)} (${escapeHtml(checkout.approverRole || "")}) and the President` : "the President"}.</p>
       ${detailsBlock(checkout)}
       ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Approve or reject")}
     `)
@@ -178,7 +190,7 @@ export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
     `Club equipment going out: ${checkout.purpose} (back by ${formatEquipmentDate(checkout.returnDate)})`,
     emailShell(`
       <h2>Club equipment is being taken out</h2>
-      <p>The following equipment has been approved to leave the college store${checkout.decidedByName ? ` (approved by ${escapeHtml(checkout.decidedByName)})` : ""}.</p>
+      <p>The following equipment has been approved to leave the college store${approvedByText(checkout) ? ` (approved by ${escapeHtml(approvedByText(checkout))})` : ""}.</p>
       ${detailsBlock(checkout)}
       ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Track equipment")}
     `)

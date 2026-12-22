@@ -30,7 +30,9 @@ import {
 } from "lucide-react";
 
 import {
+  awaitsMyApproval,
   canApproveCheckout,
+  needsApproverApproval,
   EQUIPMENT_CATEGORIES,
   daysUntilReturn,
   formatEquipmentDate,
@@ -95,9 +97,9 @@ type Checkout = {
   approverId: string | null;
   approverName: string | null;
   approverRole: string | null;
-  // Older requests that needed both of these.
+  approverApprovedAt: string | null;
+  presidentApprovedById: string | null;
   presidentApprovedByName: string | null;
-  equipmentHeadApprovedByName: string | null;
   decidedAt: string | null;
   rejectReason: string | null;
   returnedAt: string | null;
@@ -196,7 +198,7 @@ export default function EquipmentCenter() {
     tab ||
     (me.isFacultyHead
       ? "out"
-      : pending.some((c) => canApproveCheckout(me, c))
+      : pending.some((c) => awaitsMyApproval(me, c))
         ? "requests"
         : me.canRequest
           ? "cart"
@@ -217,8 +219,8 @@ export default function EquipmentCenter() {
           <h1>Equipment</h1>
           <p className={styles.muted}>
             Club gear kept in the college store. Pick what you need, say when it comes back, and
-            choose who approves it. The faculty head and club heads are emailed when gear goes out
-            and when it comes back.
+            choose who approves it along with the President. The faculty head and club heads are
+            emailed when gear goes out and when it comes back.
           </p>
         </div>
 
@@ -557,7 +559,8 @@ function CartTab({
           {submitting ? "Sending..." : "Send for approval"}
         </button>
         <p className={styles.hint}>
-          They get an email to approve it. Once approved, the faculty head and club heads are emailed.
+          They and the President both get an email and both must approve. Then the faculty head and
+          club heads are emailed.
         </p>
       </aside>
     </div>
@@ -675,12 +678,21 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
 
       {checkout.status === "PENDING" && (
         <div className={styles.approvals}>
-          <span className={styles.approvalWaiting}>
-            <CalendarDays size={13} />
-            {checkout.approverName
-              ? `Waiting for ${checkout.approverName} (${checkout.approverRole})`
-              : "Waiting for the President"}
+          <span className={checkout.presidentApprovedByName ? styles.approvalDone : styles.approvalWaiting}>
+            {checkout.presidentApprovedByName ? <Check size={13} /> : <CalendarDays size={13} />}
+            President:{" "}
+            {checkout.presidentApprovedByName
+              ? `approved (${checkout.presidentApprovedByName})`
+              : checkout.approverRole === "President" && checkout.approverName
+                ? `waiting (${checkout.approverName})`
+                : "waiting"}
           </span>
+          {needsApproverApproval(checkout) && (
+            <span className={checkout.approverApprovedAt ? styles.approvalDone : styles.approvalWaiting}>
+              {checkout.approverApprovedAt ? <Check size={13} /> : <CalendarDays size={13} />}
+              {checkout.approverName} ({checkout.approverRole}): {checkout.approverApprovedAt ? "approved" : "waiting"}
+            </span>
+          )}
         </div>
       )}
 
@@ -691,7 +703,11 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
           checkout.status !== "REJECTED" &&
           checkout.status !== "CANCELLED" &&
           checkout.decidedByName &&
-          ` · Approved by ${checkout.decidedByName}`}
+          ` · Approved by ${
+            checkout.presidentApprovedByName && checkout.approverApprovedAt && checkout.approverName
+              ? `${checkout.presidentApprovedByName} (President) and ${checkout.approverName} (${checkout.approverRole})`
+              : checkout.decidedByName
+          }`}
         {checkout.returnedAt &&
           ` · Returned ${formatEquipmentDate(checkout.returnedAt)}${checkout.returnedMarkedByName ? ` (marked by ${checkout.returnedMarkedByName})` : ""}`}
       </p>
@@ -724,9 +740,11 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
         <div className={styles.actions}>
           {checkout.status === "PENDING" && canApproveCheckout(me, checkout) && (
             <>
-              <button type="button" className={styles.primary} disabled={busy} onClick={() => act("approve")}>
-                <Check size={15} /> Approve
-              </button>
+              {awaitsMyApproval(me, checkout) && (
+                <button type="button" className={styles.primary} disabled={busy} onClick={() => act("approve")}>
+                  <Check size={15} /> Approve
+                </button>
+              )}
               <button type="button" className={styles.dangerOutline} onClick={() => setMode("reject")}>
                 <X size={15} /> Reject
               </button>

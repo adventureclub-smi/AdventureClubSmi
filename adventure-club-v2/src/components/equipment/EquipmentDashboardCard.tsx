@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Backpack, CalendarDays, TriangleAlert, User } from "lucide-react";
 
-import { canApproveCheckout, daysUntilReturn, formatEquipmentDate, isOverdue } from "@/lib/equipment-shared";
+import { awaitsMyApproval, daysUntilReturn, formatEquipmentDate, isOverdue } from "@/lib/equipment-shared";
 import styles from "./EquipmentDashboardCard.module.scss";
 
 type Checkout = {
@@ -12,6 +12,9 @@ type Checkout = {
   status: string;
   purpose: string;
   approverId?: string | null;
+  approverRole?: string | null;
+  approverApprovedAt?: string | null;
+  presidentApprovedById?: string | null;
   takenByName: string;
   takenByPhone: string | null;
   takeOutDate: string;
@@ -58,8 +61,8 @@ export default function EquipmentDashboardCard() {
     .sort((a, b) => new Date(a.returnDate).getTime() - new Date(b.returnDate).getTime());
   const pendingList = data.checkouts.filter((c) => c.status === "PENDING");
   const pending = pendingList.length;
-  // Requests this viewer was picked to approve (the President sees all).
-  const needsMe = pendingList.filter((c) => canApproveCheckout(data.me, c)).length;
+  // Requests still waiting on this viewer's own approval.
+  const needsMe = pendingList.filter((c) => awaitsMyApproval(data.me, c)).length;
   const overdue = out.filter((c) => isOverdue(c)).length;
   const itemsOut = out.reduce((sum, c) => sum + c.items.reduce((s, i) => s + i.quantity, 0), 0);
 

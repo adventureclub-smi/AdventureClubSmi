@@ -7,7 +7,13 @@ import {
   notifyEquipmentApproved,
   notifyEquipmentReturned,
 } from "@/lib/equipment";
-import { canApproveCheckout } from "@/lib/equipment-shared";
+import {
+  PRESIDENT_ROLE,
+  awaitsMyApproval,
+  canApproveCheckout,
+  isFullyApproved,
+  needsApproverApproval,
+} from "@/lib/equipment-shared";
 
 // Move a checkout along: approve / reject (the picked approver or the
 // President), return (inventory managers or the requester), cancel (the
@@ -47,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json(
         {
           message: checkout.approverName
-            ? `Only ${checkout.approverName} or the President can approve this one.`
+            ? `Only ${checkout.approverName} and the President can approve this one.`
             : "Only the President can approve this one.",
         },
         { status: 403 }
@@ -90,8 +96,43 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
     }
 
-    // Conditional write so a double tap (or approver + President at once)
-    // approves and emails exactly once.
+    if (!awaitsMyApproval(user, checkout)) {
+      const message =
+        user.clubRole === PRESIDENT_ROLE && checkout.presidentApprovedById !== user.id
+          ? `${checkout.presidentApprovedByName || "A President"} has already approved this as President.`
+          : "You've already approved this one.";
+      return NextResponse.json({ message }, { status: 400 });
+    }
+
+    // Record this person's half(s). Conditional writes, so taps at the same
+    // moment never overwrite each other; missing and null both mean "not yet".
+    if (user.clubRole === PRESIDENT_ROLE && !checkout.presidentApprovedById) {
+      await prisma.equipmentCheckout.updateMany({
+        where: {
+          id,
+          status: "PENDING",
+          OR: [{ presidentApprovedById: null }, { presidentApprovedById: { isSet: false } }],
+        },
+        data: { presidentApprovedById: user.id, presidentApprovedByName: user.fullName, presidentApprovedAt: now },
+      });
+    }
+    if (needsApproverApproval(checkout) && checkout.approverId === user.id && !checkout.approverApprovedAt) {
+      await prisma.equipmentCheckout.updateMany({
+        where: {
+          id,
+          status: "PENDING",
+          OR: [{ approverApprovedAt: null }, { approverApprovedAt: { isSet: false } }],
+        },
+        data: { approverApprovedAt: now },
+      });
+    }
+
+    const current = await prisma.equipmentCheckout.findUnique({ where: { id } });
+    if (!current || current.status !== "PENDING" || !isFullyApproved(current)) {
+      return NextResponse.json(current);
+    }
+
+    // Both halves in: the gear goes out. Exactly one caller flips it and emails.
     const flipped = await prisma.equipmentCheckout.updateMany({
       where: { id, status: "PENDING" },
       data: { status: "APPROVED", decidedById: user.id, decidedByName: user.fullName, decidedAt: now },
