@@ -43,6 +43,13 @@ function tabOf(member: Member) {
   return isSmiInstitution(member.institution) ? "smi" : "other";
 }
 
+// Quick Approve gives a fresh sign-up a starting role, but never overwrites
+// one an admin already set (e.g. Faculty Head).
+function quickApproveRole(member: Member) {
+  if (member.clubRole && member.clubRole !== "Pending") return member.clubRole;
+  return member.year === FACULTY ? "Faculty" : "Member";
+}
+
 const YEAR_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 
 export default function MembersTable() {
@@ -298,7 +305,7 @@ export default function MembersTable() {
                       </Link>
 
                       {member.membershipStatus === "PENDING" && (
-                        <button onClick={() => setMembership(member.id, "ACTIVE", member.year === FACULTY ? "Faculty" : "Member")}>
+                        <button onClick={() => setMembership(member.id, "ACTIVE", quickApproveRole(member))}>
                           Quick Approve
                         </button>
                       )}
