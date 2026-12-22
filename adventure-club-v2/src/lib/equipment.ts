@@ -68,13 +68,14 @@ export async function equipmentUsage() {
 }
 
 // ---------- emails ----------
-// Only people whose club role is Faculty Head are emailed, and only when
-// gear actually leaves the store (approved) and when it comes back.
-// Requests and decisions show up on the Equipment page and dashboard instead.
+// The faculty head and the club heads below are emailed when gear actually
+// leaves the store (approved) and when it comes back. Requests and
+// decisions show up on the Equipment page and dashboard instead.
+const EQUIPMENT_EMAIL_ROLES = [FACULTY_HEAD_ROLE, "President", "Logistics Head", "Event Head"];
 
 // Local testing runs against the live database and real inboxes — setting
 // EQUIPMENT_EMAILS_OFF=1 for a dev run keeps test requests from emailing
-// the faculty head.
+// the faculty head and club heads.
 function emailsOff() {
   return process.env.EQUIPMENT_EMAILS_OFF === "1";
 }
@@ -120,9 +121,9 @@ async function sendAll(to: string[], subject: string, html: string) {
 }
 
 export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
-  const faculty = await emailsOfRoles([FACULTY_HEAD_ROLE]);
+  const recipients = await emailsOfRoles(EQUIPMENT_EMAIL_ROLES);
   await sendAll(
-    faculty,
+    recipients,
     `Club equipment going out: ${checkout.purpose} (back by ${formatEquipmentDate(checkout.returnDate)})`,
     emailShell(`
       <h2>Club equipment is being taken out</h2>
@@ -134,9 +135,9 @@ export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
 }
 
 export async function notifyEquipmentReturned(checkout: EquipmentCheckout) {
-  const faculty = await emailsOfRoles([FACULTY_HEAD_ROLE]);
+  const recipients = await emailsOfRoles(EQUIPMENT_EMAIL_ROLES);
   await sendAll(
-    faculty,
+    recipients,
     `Club equipment returned: ${checkout.purpose}`,
     emailShell(`
       <h2>Equipment is back in the store</h2>

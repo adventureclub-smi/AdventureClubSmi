@@ -208,7 +208,7 @@ export default function EquipmentCenter() {
           <h1>Equipment</h1>
           <p className={styles.muted}>
             Club gear kept in the college store. Pick what you need, say when it comes back, and a
-            head approves it. The faculty head is emailed when gear goes out and when it comes back.
+            head approves it. The faculty head, President, Logistics Head and Event Head are emailed when gear goes out and when it comes back.
           </p>
         </div>
 
