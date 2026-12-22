@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Check, X } from "lucide-react";
+import { Pencil, Check, X, Unlock } from "lucide-react";
 import styles from "./PaymentDrawer.module.scss";
 import type { PaymentRegistration } from "./types";
 
@@ -17,6 +17,7 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
   const [markingNotPaid, setMarkingNotPaid] = useState<"INITIAL" | "SECOND" | "FINAL" | null>(null);
   const [markingPaidAtOnce, setMarkingPaidAtOnce] = useState(false);
   const [markingNoShow, setMarkingNoShow] = useState(false);
+  const [unlockingFinal, setUnlockingFinal] = useState(false);
   const [togglingHidden, setTogglingHidden] = useState(false);
   const [editingAmount, setEditingAmount] = useState<"INITIAL" | "SECOND" | "FINAL" | null>(null);
   const [amountDraft, setAmountDraft] = useState("");
@@ -143,6 +144,34 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
       onClose();
     } finally {
       setMarkingPaidAtOnce(false);
+    }
+  }
+
+  // Unlocks the final payment for just this person (and emails them that
+  // it's open, same as "Unlock Final Payment for All").
+  async function unlockFinal() {
+    if (!confirm("Unlock the final payment for this person? They'll get an email saying it's open.")) {
+      return;
+    }
+
+    setUnlockingFinal(true);
+
+    try {
+      const res = await fetch("/api/admin/payments/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId: registration.id, unlock: true }),
+      });
+
+      if (!res.ok) {
+        alert("Couldn't unlock. Try again.");
+        return;
+      }
+
+      refresh();
+      onClose();
+    } finally {
+      setUnlockingFinal(false);
     }
   }
 
@@ -567,7 +596,27 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
 
         {!isSingleInstallment && (
           <div className={styles.card}>
-            <h3>Final Payment</h3>
+            <div className={styles.cardHead}>
+              <h3>Final Payment</h3>
+
+              {!registration.finalPaymentPaid &&
+                !registration.finalPaymentNoShow &&
+                (registration.finalPaymentUnlocked ? (
+                  <span className={styles.unlockedTag}>
+                    <Unlock size={12} /> Unlocked
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.unlockSmall}
+                    disabled={unlockingFinal}
+                    onClick={unlockFinal}
+                  >
+                    <Unlock size={12} />
+                    {unlockingFinal ? "Unlocking..." : "Unlock final payment"}
+                  </button>
+                ))}
+            </div>
 
             <div className={styles.item}>
               <span>Status</span>

@@ -51,6 +51,55 @@
   font-size: 18px;
 }
 
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.unlockSmall,
+.unlockedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.unlockSmall {
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(250, 204, 21, 0.12);
+  color: #facc15;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.unlockSmall:hover {
+  background: rgba(250, 204, 21, 0.22);
+}
+
+.unlockSmall:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.unlockedTag {
+  border: 1px solid rgba(0, 160, 115, 0.4);
+  background: rgba(0, 160, 115, 0.12);
+  color: #00a073;
+}
+
 .card h4 {
   margin: 20px 0 12px;
   color: #cbd5e1;
