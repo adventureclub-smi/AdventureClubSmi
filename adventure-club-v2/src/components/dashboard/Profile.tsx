@@ -11,7 +11,7 @@ import StatCard from "./shared/StatCard";
 import GovtIdVerification, { type GovtIdData } from "./GovtIdVerification";
 import { shrinkImage } from "@/lib/shrink-image";
 import PassportPhoto from "./PassportPhoto";
-import { getBadges, getPortfolioPoints, type PortfolioTotals } from "@/lib/portfolio";
+import { getBadges, getPortfolioPoints, POINTS_LABEL, POINTS_HINT, type PortfolioTotals } from "@/lib/portfolio";
 import { getProfileCompletion } from "@/lib/profile-completion";
 import {
   SMI,
@@ -410,7 +410,7 @@ export default function Profile() {
       <div className={styles.statsRow}>
         <StatCard icon={Mountain} value={portfolioTotals.totalTreks} label="Completed Treks" />
         <StatCard icon={Route} value={portfolioTotals.totalKm} suffix=" km" label="Total Distance" />
-        <StatCard icon={Sparkles} value={points} label="Portfolio Points" />
+        <StatCard icon={Sparkles} value={points} label={POINTS_LABEL} hint={POINTS_HINT} />
         <StatCard icon={Award} value={badges.filter((b) => b.achieved).length} label="Badges Earned" />
       </div>
 
@@ -651,7 +651,7 @@ export default function Profile() {
             />
             <span>
               <strong>{user.statsPublic ? "Public" : "Private"}</strong> — make my trek
-              count, portfolio points, and highest peak visible to other members
+              count, adventure points, and highest peak visible to other members
             </span>
           </label>
         </section>

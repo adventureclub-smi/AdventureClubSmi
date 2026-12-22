@@ -5,6 +5,7 @@ import Image from "next/image";
 import { X, Mountain, Route, Sparkles, Award, Lock } from "lucide-react";
 
 import StatCard from "./shared/StatCard";
+import { POINTS_LABEL, POINTS_HINT } from "@/lib/portfolio";
 import styles from "./MemberProfileModal.module.scss";
 
 type MemberProfile = {
@@ -101,7 +102,7 @@ export default function MemberProfileModal({
               <div className={styles.statsGrid}>
                 <StatCard icon={Mountain} value={profile.stats.totalTreks} label="Completed Treks" />
                 <StatCard icon={Route} value={profile.stats.totalKm} suffix=" km" label="Total Distance" />
-                <StatCard icon={Sparkles} value={profile.stats.portfolioPoints} label="Portfolio Points" />
+                <StatCard icon={Sparkles} value={profile.stats.portfolioPoints} label={POINTS_LABEL} hint={POINTS_HINT} />
                 <StatCard icon={Award} value={profile.stats.badgesEarned} label="Badges Earned" />
                 <StatCard
                   icon={Mountain}

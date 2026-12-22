@@ -13,6 +13,7 @@ export default function StatCard({
   suffix = "",
   label,
   delay = 0,
+  hint,
 }: {
   icon: LucideIcon;
   value: number;
@@ -20,6 +21,7 @@ export default function StatCard({
   suffix?: string;
   label: string;
   delay?: number;
+  hint?: string;
 }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
@@ -45,6 +47,8 @@ export default function StatCard({
       </h3>
 
       <p>{label}</p>
+
+      {hint && <span className={styles.hint}>{hint}</span>}
     </motion.div>
   );
 }

@@ -6,7 +6,7 @@ import { Mountain, Route, Sparkles, Footprints, MapPin, CalendarDays } from "luc
 
 import BackButton from "./shared/BackButton";
 import StatCard from "./shared/StatCard";
-import type { Badge, PortfolioTotals } from "@/lib/portfolio";
+import { POINTS_LABEL, POINTS_HINT, type Badge, type PortfolioTotals } from "@/lib/portfolio";
 import styles from "./Portfolio.module.scss";
 
 type TrekHistoryItem = {
@@ -68,7 +68,7 @@ export default function Portfolio() {
             <StatCard icon={Footprints} value={data.totals.totalTreks} label="Completed Treks" />
             <StatCard icon={Route} value={data.totals.totalKm} suffix=" km" label="Total Distance" />
             <StatCard icon={Mountain} value={data.totals.highestAltitude} suffix=" m" label="Highest Peak" />
-            <StatCard icon={Sparkles} value={data.points} label="Portfolio Points" />
+            <StatCard icon={Sparkles} value={data.points} label={POINTS_LABEL} hint={POINTS_HINT} />
           </div>
 
           <section className={styles.section}>

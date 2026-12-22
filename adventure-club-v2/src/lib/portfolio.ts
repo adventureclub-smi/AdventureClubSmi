@@ -29,3 +29,8 @@ export function getPortfolioPoints(totals: PortfolioTotals): number {
     totals.totalKm + totals.totalNights * 10 + totals.peaks * 50
   );
 }
+
+// Shown on every points stat card so members know how they're earned —
+// keep in step with getPortfolioPoints() above.
+export const POINTS_LABEL = "Adventure Points";
+export const POINTS_HINT = "1 per km trekked · 10 per night camped · 50 per peak summited";

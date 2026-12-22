@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import StatCard from "./shared/StatCard";
-import { getBadges, getPortfolioPoints } from "@/lib/portfolio";
+import { getBadges, getPortfolioPoints, POINTS_LABEL, POINTS_HINT } from "@/lib/portfolio";
 import styles from "./Stats.module.scss";
 
 type DashboardStats = {
@@ -92,7 +92,7 @@ export default function Stats() {
     { icon: Route, value: upcomingTreks, suffix: "", label: "Upcoming Treks" },
     { icon: Footprints, value: stats.totalTreks, suffix: "", label: "Completed Treks" },
     { icon: Award, value: stats.certificates, suffix: "", label: "Certificates" },
-    { icon: Sparkles, value: portfolioPoints, suffix: "", label: "Portfolio Points" },
+    { icon: Sparkles, value: portfolioPoints, suffix: "", label: POINTS_LABEL, hint: POINTS_HINT },
     { icon: TrendingUp, value: stats.totalKm, suffix: " km", label: "Total Distance" },
     { icon: Mountain, value: stats.highestAltitude, suffix: " m", label: "Highest Peak" },
     { icon: Trophy, value: badgesEarned, suffix: "", label: "Badges Earned" },
@@ -117,6 +117,7 @@ export default function Stats() {
             value={card.value}
             suffix={card.suffix}
             label={card.label}
+            hint={"hint" in card ? card.hint : undefined}
             delay={i * 0.06}
           />
         ))}
