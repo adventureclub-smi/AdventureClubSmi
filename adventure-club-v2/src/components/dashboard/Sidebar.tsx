@@ -50,7 +50,12 @@ const homeLink: NavLink = { href: "/", label: "Home Page", icon: House };
 const adminLink: NavLink = { href: "/admin", label: "Admin Panel", icon: ShieldCheck };
 
 // Core team (by club role) and the faculty head — same rule as equipmentPermissions().
-const equipmentLink: NavLink = { href: "/dashboard/equipment", label: "Equipment", icon: Backpack };
+const equipmentLink: NavLink = {
+  href: "/dashboard/equipment",
+  label: "Equipment",
+  icon: Backpack,
+  mobileLabel: "Gear",
+};
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -143,10 +148,8 @@ export default function Sidebar() {
         </button>
       </aside>
 
-      {/* The phone bar is already full; on a phone Equipment is reached from
-          the card on the dashboard instead. */}
       <nav className={styles.mobileNav}>
-        {navLinks.filter((link) => link !== equipmentLink).map((link) => (
+        {navLinks.map((link) => (
           <Link
             key={link.href}
             href={link.href}
