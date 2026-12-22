@@ -49,20 +49,24 @@ export async function POST(req: NextRequest) {
           status: { not: "REJECTED" as const },
           finalPaymentUnlocked: false,
           hiddenFromPayments: { not: true },
-          // Didn't come on the trek, so no final payment (and no email).
-          finalPaymentNoShow: { not: true },
         };
 
     // Fetched before the updateMany (which only returns a count) so every
     // newly-unlocked participant can be emailed — the where clause itself
     // guarantees each of these is a genuine locked -> unlocked transition.
-    const toNotify = await prisma.registration.findMany({
-      where,
-      include: { user: true, trek: true },
-    });
+    // People marked "didn't show up" owe no final payment and get no email.
+    // They're dropped here rather than in `where`: on MongoDB any `not`
+    // filter also skips documents where the field was never set, and most
+    // registrations predate finalPaymentNoShow, so that matched nobody.
+    const toNotify = (
+      await prisma.registration.findMany({
+        where,
+        include: { user: true, trek: true },
+      })
+    ).filter((r) => isSecond || !r.finalPaymentNoShow);
 
     const result = await prisma.registration.updateMany({
-      where,
+      where: { ...where, id: { in: toNotify.map((r) => r.id) } },
       data: isSecond ? { secondPaymentUnlocked: true } : { finalPaymentUnlocked: true },
     });
 
