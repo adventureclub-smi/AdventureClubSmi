@@ -89,7 +89,9 @@ export default function LoginForm() {
       // workshop page can return you to that same page after logging in.
       const redirect = searchParams.get("redirect");
       const safeRedirect =
-        redirect?.startsWith("/dashboard") || redirect?.startsWith("/treks/")
+        redirect?.startsWith("/dashboard") ||
+        redirect?.startsWith("/treks/") ||
+        redirect?.startsWith("/student/payments/")
           ? redirect
           : null;
 

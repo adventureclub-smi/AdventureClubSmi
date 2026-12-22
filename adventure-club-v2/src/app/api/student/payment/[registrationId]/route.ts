@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/current-user";
+import {
+  canAccessRegistrationPayment,
+  parsePaymentLeg,
+  paymentBlockReason,
+} from "@/lib/payment-eligibility";
 
 export async function GET(
   req: NextRequest,
@@ -23,7 +29,8 @@ export async function GET(
 
         include: {
           trek: true,
-          user: true,
+          // Only what the payment page shows — never the whole account.
+          user: { select: { fullName: true } },
         },
       });
 
@@ -37,6 +44,24 @@ export async function GET(
           status: 404,
         }
       );
+    }
+
+    const viewer = await getCurrentUser();
+    if (!canAccessRegistrationPayment(registration, viewer)) {
+      return NextResponse.json(
+        { message: viewer ? "This payment link belongs to another account." : "Please log in to see this payment." },
+        { status: viewer ? 403 : 401 }
+      );
+    }
+
+    // Re-checked on every load, so a "Pay" link from an older email stops
+    // working the moment an admin moves the registration back to Waiting.
+    const blocked = paymentBlockReason(
+      registration,
+      parsePaymentLeg(req.nextUrl.searchParams.get("type"))
+    );
+    if (blocked) {
+      return NextResponse.json({ message: blocked }, { status: 409 });
     }
 
     return NextResponse.json(

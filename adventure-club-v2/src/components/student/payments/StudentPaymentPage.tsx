@@ -49,13 +49,20 @@ export default function StudentPaymentPage({ registrationId, paymentType }: Prop
     async function load() {
       try {
         const [registrationRes, settingsRes] = await Promise.all([
-          fetch(`/api/student/payment/${registrationId}`),
+          fetch(`/api/student/payment/${registrationId}?type=${paymentType}`),
           fetch("/api/student/payment-settings"),
         ]);
 
         const registrationData = await registrationRes.json();
         const settingsData = await settingsRes.json();
         if (!active) return;
+
+        // Opened from an email while logged out: log in, then come straight back.
+        if (registrationRes.status === 401) {
+          const here = window.location.pathname + window.location.search;
+          window.location.href = `/login?redirect=${encodeURIComponent(here)}`;
+          return;
+        }
 
         if (!registrationRes.ok || !settingsRes.ok) {
           setError(registrationData?.message || "Unable to load payment details.");

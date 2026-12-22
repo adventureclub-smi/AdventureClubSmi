@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ImageProcessingError, uploadBuffer } from "@/lib/storage";
 import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/current-user";
+import { canAccessRegistrationPayment, paymentBlockReason } from "@/lib/payment-eligibility";
 import {
   PaymentMethod,
   PaymentStatus,
@@ -63,6 +65,22 @@ export async function POST(req: NextRequest) {
           status: 404,
         }
       );
+    }
+
+    const viewer = await getCurrentUser();
+    if (!canAccessRegistrationPayment(registration, viewer)) {
+      return NextResponse.json(
+        { message: viewer ? "This payment belongs to another account." : "Please log in again, then submit your payment." },
+        { status: viewer ? 403 : 401 }
+      );
+    }
+
+    // The same check the payment page makes, repeated here because the
+    // page may have been opened before an admin moved the registration
+    // back to Waiting (or the request may not come from the page at all).
+    const blocked = paymentBlockReason(registration, paymentType);
+    if (blocked) {
+      return NextResponse.json({ message: blocked }, { status: 409 });
     }
 
     let screenshotUrl: string | null = null;
