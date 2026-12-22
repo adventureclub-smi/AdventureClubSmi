@@ -73,6 +73,7 @@ export type RegistrationLike = {
   finalPaymentPaid: boolean;
   finalPaymentDidNotPay?: boolean;
   finalPaymentPaidAtOnce?: boolean;
+  finalPaymentNoShow?: boolean;
   certificateIssued: boolean;
   trek?: {
     tripCentrePublished?: boolean;
@@ -520,6 +521,7 @@ export function getPaymentBadge(
   reg: PaymentRegistrationLike
 ): { text: string; tone: StatusTone } {
   if (reg.finalPaymentPaid) return { text: "Fully Paid", tone: "success" };
+  if (reg.finalPaymentNoShow) return { text: "Didn't Attend", tone: "neutral" };
   if (reg.finalPaymentDidNotPay) return { text: "Didn't Pay", tone: "danger" };
   if (reg.finalPaymentUnlocked) return { text: "Final Payment Due", tone: "waiting" };
   if (reg.secondPaymentPaid) return { text: "Second Paid", tone: "success" };
@@ -621,7 +623,7 @@ export function getPaymentRows(reg: PaymentRegistrationLike): PaymentRow[] {
     );
   }
 
-  if (!isSingleInstallment && (reg.finalPaymentUnlocked || final)) {
+  if (!isSingleInstallment && (reg.finalPaymentUnlocked || final || reg.finalPaymentNoShow)) {
     rows.push(
       final?.status === "PAID"
         ? {
@@ -645,6 +647,13 @@ export function getPaymentRows(reg: PaymentRegistrationLike): PaymentRow[] {
             amount: 0,
             text: "Paid At Once",
             tone: "success",
+          }
+        : reg.finalPaymentNoShow
+        ? {
+            label: "Final Payment",
+            amount: 0,
+            text: "Not Needed (Didn't Attend)",
+            tone: "neutral",
           }
         : reg.finalPaymentDidNotPay
         ? {

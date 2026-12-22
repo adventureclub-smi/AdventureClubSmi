@@ -65,6 +65,7 @@ export type FlowRegistration = {
   finalPaymentPaid?: boolean;
   finalPaymentDidNotPay?: boolean;
   finalPaymentPaidAtOnce?: boolean;
+  finalPaymentNoShow?: boolean;
   attendanceMarked?: boolean;
   attendanceAbsent?: boolean;
   certificateIssued?: boolean;
@@ -202,6 +203,7 @@ export function registrationFlow(
       case "finalPayment":
         if (!approved || !initialPaid) break;
         if (reg.finalPaymentPaid || reg.finalPaymentPaidAtOnce) [state, detail] = ["done", "Paid"];
+        else if (reg.finalPaymentNoShow) [state, detail] = ["done", "Didn't show up, not needed"];
         else if (reg.finalPaymentDidNotPay) [state, detail] = ["failed", "Didn't pay"];
         else if (hasPendingProof(reg, "FINAL")) [state, detail] = ["admin", "Check payment proof"];
         else if (!reg.finalPaymentUnlocked) [state, detail] = ["locked", "Not unlocked yet"];

@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
           finalPaymentPaidAt: registration?.initialPaymentPaidAt ?? new Date(),
           finalPaymentPaidAtOnce: true,
           finalPaymentDidNotPay: false,
+          finalPaymentNoShow: false,
         },
       });
     } else {

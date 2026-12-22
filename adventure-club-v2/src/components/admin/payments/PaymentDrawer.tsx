@@ -16,6 +16,7 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
   const [resubmitting, setResubmitting] = useState<"INITIAL" | "SECOND" | "FINAL" | null>(null);
   const [markingNotPaid, setMarkingNotPaid] = useState<"INITIAL" | "SECOND" | "FINAL" | null>(null);
   const [markingPaidAtOnce, setMarkingPaidAtOnce] = useState(false);
+  const [markingNoShow, setMarkingNoShow] = useState(false);
   const [togglingHidden, setTogglingHidden] = useState(false);
   const [editingAmount, setEditingAmount] = useState<"INITIAL" | "SECOND" | "FINAL" | null>(null);
   const [amountDraft, setAmountDraft] = useState("");
@@ -142,6 +143,38 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
       onClose();
     } finally {
       setMarkingPaidAtOnce(false);
+    }
+  }
+
+  async function toggleNoShow(noShow: boolean) {
+    if (
+      noShow &&
+      !confirm(
+        "Mark as didn't show up? They didn't come on the trek, so no final payment is needed. Their final payment gets locked and attendance is set to absent."
+      )
+    ) {
+      return;
+    }
+
+    setMarkingNoShow(true);
+
+    try {
+      const res = await fetch("/api/admin/payments/no-show", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId: registration.id, noShow }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || "Something went wrong.");
+        return;
+      }
+
+      refresh();
+      onClose();
+    } finally {
+      setMarkingNoShow(false);
     }
   }
 
@@ -544,6 +577,8 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
                   ? registration.finalPaymentPaidAtOnce
                     ? "🟢 Paid At Once"
                     : "🟢 Paid"
+                  : registration.finalPaymentNoShow
+                  ? "⚪ Didn't Show Up (not needed)"
                   : registration.finalPaymentDidNotPay
                   ? "⚫ Didn't Pay"
                   : finalPayment?.status === "PENDING"
@@ -651,6 +686,20 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
                 ? "Undo Paid At Once"
                 : "Paid At Once"}
             </button>
+
+            {(!registration.finalPaymentPaid || registration.finalPaymentNoShow) && (
+              <button
+                className={styles.noShowAction}
+                disabled={markingNoShow}
+                onClick={() => toggleNoShow(!registration.finalPaymentNoShow)}
+              >
+                {markingNoShow
+                  ? "Working..."
+                  : registration.finalPaymentNoShow
+                  ? "Undo Didn't Show Up"
+                  : "Didn't Show Up"}
+              </button>
+            )}
 
             <button
               className={styles.secondaryAction}

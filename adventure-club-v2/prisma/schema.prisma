@@ -802,6 +802,11 @@ model Registration {
   // payment, so there's no separate final-payment transaction to record.
   finalPaymentPaidAtOnce Boolean @default(false)
 
+  // The person didn't come on the trek, so the final installment isn't owed.
+  // Not counted as pending or "didn't pay", and "Unlock Final Payment for
+  // All" skips them. Marking it locks their final payment; undo unlocks it.
+  finalPaymentNoShow Boolean @default(false)
+
   // ===== College Reimbursement =====
 
   reimbursementAmount Int?

@@ -30,7 +30,12 @@ export async function POST(req: NextRequest) {
           ? {
               finalPaymentDidNotPay: !!notPaid,
               ...(notPaid
-                ? { finalPaymentPaid: false, finalPaymentPaidAt: null, finalPaymentPaidAtOnce: false }
+                ? {
+                    finalPaymentPaid: false,
+                    finalPaymentPaidAt: null,
+                    finalPaymentPaidAtOnce: false,
+                    finalPaymentNoShow: false,
+                  }
                 : {}),
             }
           : paymentType === "SECOND"

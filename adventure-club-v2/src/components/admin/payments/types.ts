@@ -20,6 +20,7 @@ export type PaymentRegistration = {
   finalPaymentPaid: boolean;
   finalPaymentDidNotPay: boolean;
   finalPaymentPaidAtOnce: boolean;
+  finalPaymentNoShow?: boolean;
   finalPaymentUnlocked: boolean;
 
   bondFormSubmitted: boolean;

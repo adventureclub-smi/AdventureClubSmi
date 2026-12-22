@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
               // Verifying (or undoing) a real Final Payment transaction here
               // always supersedes the "paid at once during initial" state.
               finalPaymentPaidAtOnce: false,
-              ...(verified ? { finalPaymentDidNotPay: false } : {}),
+              ...(verified ? { finalPaymentDidNotPay: false, finalPaymentNoShow: false } : {}),
             }
           : paymentType === "SECOND"
           ? {

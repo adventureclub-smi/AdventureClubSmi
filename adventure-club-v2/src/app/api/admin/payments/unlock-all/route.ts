@@ -49,6 +49,8 @@ export async function POST(req: NextRequest) {
           status: { not: "REJECTED" as const },
           finalPaymentUnlocked: false,
           hiddenFromPayments: { not: true },
+          // Didn't come on the trek, so no final payment (and no email).
+          finalPaymentNoShow: { not: true },
         };
 
     // Fetched before the updateMany (which only returns a count) so every

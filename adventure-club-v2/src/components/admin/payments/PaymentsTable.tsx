@@ -17,6 +17,7 @@ import {
   Table2,
   List,
   ChevronRight,
+  Copy,
 } from "lucide-react";
 import styles from "./PaymentsTable.module.scss";
 import PaymentDrawer from "./PaymentDrawer";
@@ -39,6 +40,7 @@ type FilterOption =
   | "finalPaid"
   | "finalDidNotPay"
   | "finalPending"
+  | "finalNoShow"
   | "initialProof"
   | "secondProof"
   | "finalProof"
@@ -62,6 +64,7 @@ const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "finalPaid", label: "Final: Paid" },
   { value: "finalDidNotPay", label: "Final: Didn't Pay" },
   { value: "finalPending", label: "Final: Pending" },
+  { value: "finalNoShow", label: "Final: Didn't show up" },
   { value: "removed", label: "Removed from Payments" },
 ];
 
@@ -109,10 +112,56 @@ function paymentStatusText(
   if (registration.finalPaymentPaid) {
     return registration.finalPaymentPaidAtOnce ? "Paid At Once" : "Paid";
   }
+  if (registration.finalPaymentNoShow) return "Didn't Show Up";
   if (registration.finalPaymentDidNotPay) return "Didn't Pay";
   if (final?.status === "PENDING") return "Waiting Verification";
   if (registration.finalPaymentUnlocked) return "Unlocked";
   return "Locked";
+}
+
+function yearRank(year: string) {
+  const n = parseInt(year.replace(/\D+/g, " ").trim(), 10);
+  return Number.isFinite(n) ? n : 99;
+}
+
+// The "copy contacts" lists: who still owes which payment. Rejected people
+// and anyone removed from payments are left out; so is anyone marked
+// "didn't show up" from the final-payment lists.
+type CopyList = "initial" | "final" | "both";
+
+function owesFinal(r: Registration) {
+  return !r.finalPaymentPaid && !r.finalPaymentNoShow;
+}
+
+function inCopyList(r: Registration, list: CopyList) {
+  if (r.hiddenFromPayments || r.status === "REJECTED") return false;
+  if (list === "initial") return !initialDone(r);
+  if (list === "final") return initialDone(r) && owesFinal(r);
+  return !initialDone(r) && owesFinal(r);
+}
+
+const COPY_LIST_LABEL: Record<CopyList, string> = {
+  initial: "Initial not paid",
+  final: "Paid initial, final not paid",
+  both: "Initial and final both not paid",
+};
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers / non-secure contexts: fall back to a hidden textarea.
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
 }
 
 function csvCell(value: string): string {
@@ -162,7 +211,7 @@ function paymentStage(registration: Registration): PaymentStage {
 function chipTone(text: string): "ok" | "wait" | "bad" | "off" {
   if (text.startsWith("Paid")) return "ok";
   if (text === "Didn't Pay" || text === "Pending") return "bad";
-  if (text === "Locked") return "off";
+  if (text === "Locked" || text === "Didn't Show Up") return "off";
   return "wait";
 }
 
@@ -199,6 +248,7 @@ export default function PaymentsTable({ trekId }: Props) {
   const [completeStatus, setCompleteStatus] = useState("");
   const [sendingInviteId, setSendingInviteId] = useState<string | null>(null);
   const [togglingGroupId, setTogglingGroupId] = useState<string | null>(null);
+  const [copiedList, setCopiedList] = useState<CopyList | null>(null);
 
   async function fetchPayments() {
     try {
@@ -434,7 +484,13 @@ export default function PaymentsTable({ trekId }: Props) {
         case "finalDidNotPay":
           return !registration.finalPaymentPaid && registration.finalPaymentDidNotPay;
         case "finalPending":
-          return !registration.finalPaymentPaid && !registration.finalPaymentDidNotPay;
+          return (
+            !registration.finalPaymentPaid &&
+            !registration.finalPaymentDidNotPay &&
+            !registration.finalPaymentNoShow
+          );
+        case "finalNoShow":
+          return !registration.finalPaymentPaid && !!registration.finalPaymentNoShow;
         // The "waiting on you" filters the trek control centre links to.
         case "initialProof":
           return !initialDone(registration) && (hasPendingProof(registration, "INITIAL") || (registration.offlinePaymentCreated && !registration.offlinePaymentVerified));
@@ -525,6 +581,46 @@ export default function PaymentsTable({ trekId }: Props) {
     link.download = `payments-${trekId}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  const copyCounts = useMemo(() => {
+    const counts: Record<CopyList, number> = { initial: 0, final: 0, both: 0 };
+    for (const r of registrations) {
+      for (const list of ["initial", "final", "both"] as CopyList[]) {
+        if (inCopyList(r, list)) counts[list]++;
+      }
+    }
+    return counts;
+  }, [registrations]);
+
+  // Name, phone and year of everyone on the list, sorted by year then name,
+  // as plain text ready to paste into WhatsApp.
+  async function copyContacts(list: CopyList) {
+    const people = registrations
+      .filter((r) => inCopyList(r, list))
+      .map((r) => ({
+        name: (r.user?.fullName ?? r.guestName ?? "Unknown").trim(),
+        phone: (r.user?.phoneNumber ?? r.guestPhoneNumber ?? "").trim() || "no phone",
+        year: (r.user?.year ?? r.guestYear ?? "").trim(),
+      }))
+      .sort((a, b) => yearRank(a.year) - yearRank(b.year) || a.name.localeCompare(b.name));
+
+    if (people.length === 0) {
+      alert("Nobody on this list.");
+      return;
+    }
+
+    const lines = people.map(
+      (p, i) => `${i + 1}. ${p.name} - ${p.phone}${p.year ? ` - ${p.year}` : ""}`
+    );
+    const text = `${COPY_LIST_LABEL[list]} (${people.length})\n\n${lines.join("\n")}`;
+
+    if (await copyText(text)) {
+      setCopiedList(list);
+      setTimeout(() => setCopiedList((c) => (c === list ? null : c)), 2000);
+    } else {
+      alert("Couldn't copy. Try again.");
+    }
   }
 
   const stats = useMemo(() => {
@@ -685,6 +781,34 @@ export default function PaymentsTable({ trekId }: Props) {
             {label} ({stageCounts[stage]})
           </span>
         ))}
+      </div>
+
+      <div className={styles.copyBar}>
+        <span className={styles.copyLabel}>
+          <Copy size={14} /> Copy name, phone &amp; year:
+        </span>
+        {(isSingleInstallment ? (["initial"] as CopyList[]) : (["initial", "final", "both"] as CopyList[])).map(
+          (list) => (
+            <button
+              key={list}
+              type="button"
+              className={`${styles.copyButton} ${copiedList === list ? styles.copyDone : ""}`}
+              onClick={() => copyContacts(list)}
+            >
+              {copiedList === list
+                ? "Copied!"
+                : `${
+                    list === "initial"
+                      ? isSingleInstallment
+                        ? "Not paid"
+                        : "Initial not paid"
+                      : list === "final"
+                      ? "Final not paid"
+                      : "Both not paid"
+                  } (${copyCounts[list]})`}
+            </button>
+          )
+        )}
       </div>
 
       {viewMode === "list" ? (
