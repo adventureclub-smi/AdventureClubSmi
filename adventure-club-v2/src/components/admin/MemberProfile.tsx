@@ -523,6 +523,8 @@ export default function MemberProfile({
                 <option>Web & Tech Team</option>
                 <option>Finance Head</option>
                 <option>Finance Team</option>
+                <option>Faculty Head</option>
+                <option>Faculty</option>
               </select>
             </div>
 

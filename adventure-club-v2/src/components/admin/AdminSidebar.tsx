@@ -30,6 +30,7 @@ import {
   Mail,
   UserPlus,
   ChevronDown,
+  Backpack,
   type LucideIcon,
 } from "lucide-react";
 
@@ -71,6 +72,7 @@ const links: NavItem[] = [
   { href: "/admin/reports", label: "Reports", icon: BarChart3 },
   { href: "/admin/gallery", label: "Gallery", icon: ImageIcon },
   { href: "/admin/booking", label: "Booking", icon: Ticket },
+  { href: "/admin/equipment", label: "Equipment", icon: Backpack },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

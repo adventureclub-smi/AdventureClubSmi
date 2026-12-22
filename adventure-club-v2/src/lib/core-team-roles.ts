@@ -22,6 +22,10 @@ export const NON_CORE_CLUB_ROLES = new Set([
   "Member",
   "Registered Member",
   "Participant",
+  // Faculty aren't on the student core team: no admin access, no votes.
+  // The Faculty Head gets the equipment tracker on their own dashboard.
+  "Faculty Head",
+  "Faculty",
 ]);
 
 // Every other position: real team roles that aren't already elevated.

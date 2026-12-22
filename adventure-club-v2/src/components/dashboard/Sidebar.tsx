@@ -13,10 +13,13 @@ import {
   Bell,
   Mail,
   ShieldCheck,
+  Backpack,
   LogOut,
   type LucideIcon,
 } from "lucide-react";
 
+import { isCoreTeamRole } from "@/lib/core-team-roles";
+import { FACULTY_HEAD_ROLE } from "@/lib/equipment-shared";
 import styles from "./Sidebar.module.scss";
 
 type NavLink = {
@@ -46,10 +49,14 @@ const homeLink: NavLink = { href: "/", label: "Home Page", icon: House };
 
 const adminLink: NavLink = { href: "/admin", label: "Admin Panel", icon: ShieldCheck };
 
+// Core team, admins and the faculty head — same rule as equipmentPermissions().
+const equipmentLink: NavLink = { href: "/dashboard/equipment", label: "Equipment", icon: Backpack };
+
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [canSeeEquipment, setCanSeeEquipment] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +67,11 @@ export default function Sidebar() {
         if (!res.ok || !active) return;
         const data = await res.json();
         setIsAdmin(data?.role === "admin");
+        setCanSeeEquipment(
+          data?.role === "admin" ||
+            isCoreTeamRole(data?.clubRole || "Pending") ||
+            data?.clubRole === FACULTY_HEAD_ROLE
+        );
       } catch {
         // non-critical
       }
@@ -72,9 +84,12 @@ export default function Sidebar() {
     };
   }, []);
 
-  const navLinks = isAdmin
-    ? [...mainLinks, adminLink, homeLink]
-    : [...mainLinks, homeLink];
+  const navLinks = [
+    ...mainLinks,
+    ...(canSeeEquipment ? [equipmentLink] : []),
+    ...(isAdmin ? [adminLink] : []),
+    homeLink,
+  ];
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -129,8 +144,10 @@ export default function Sidebar() {
         </button>
       </aside>
 
+      {/* The phone bar is already full; on a phone Equipment is reached from
+          the card on the dashboard instead. */}
       <nav className={styles.mobileNav}>
-        {navLinks.map((link) => (
+        {navLinks.filter((link) => link !== equipmentLink).map((link) => (
           <Link
             key={link.href}
             href={link.href}

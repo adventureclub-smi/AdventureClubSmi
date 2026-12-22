@@ -1575,3 +1575,87 @@ model TrekNotifyRequest {
 
   @@unique([trekId, userId])
 }
+// Club-owned gear kept in the college store (tents, ropes, kayaks...).
+// "Removing" an item archives it instead of deleting it, so past
+// checkouts that mention it still read correctly.
+model Equipment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  name String
+
+  category String @default("Other")
+
+  totalQuantity Int @default(1)
+
+  notes String?
+
+  // Photo so people can tell the items apart at a glance.
+  imageUrl String?
+
+  archived Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+}
+
+// One line of a checkout: the item's name is copied in so the record still
+// reads right if the item is later renamed or archived.
+type EquipmentCheckoutItem {
+  equipmentId String
+
+  name String
+
+  quantity Int
+}
+
+// A request to take gear out of the store. Lifecycle:
+// PENDING (waiting for a head's approval) -> APPROVED (out of the store)
+// -> RETURNED. Or PENDING -> REJECTED / CANCELLED.
+// "Overdue" isn't stored: it's APPROVED with returnDate in the past.
+model EquipmentCheckout {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  items EquipmentCheckoutItem[]
+
+  purpose String
+
+  trekId String? @db.ObjectId
+
+  // Who physically takes the gear (may differ from who filed the request).
+  takenByName String
+
+  takenByPhone String?
+
+  takeOutDate DateTime
+
+  returnDate DateTime
+
+  notes String?
+
+  status String @default("PENDING")
+
+  requestedById String @db.ObjectId
+
+  requestedByName String
+
+  decidedById String? @db.ObjectId
+
+  decidedByName String?
+
+  decidedAt DateTime?
+
+  rejectReason String?
+
+  returnedAt DateTime?
+
+  returnedMarkedByName String?
+
+  returnNote String?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}

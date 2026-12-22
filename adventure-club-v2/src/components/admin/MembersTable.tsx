@@ -8,6 +8,7 @@ import PageHeader from "@/components/admin/shared/PageHeader";
 import StatusBadge from "@/components/dashboard/shared/StatusBadge";
 import { isSmiInstitution } from "@/lib/institution";
 import { getProfileCompletion } from "@/lib/profile-completion";
+import { FACULTY } from "@/lib/academic-options";
 import styles from "./MembersTable.module.scss";
 
 interface Member {
@@ -36,11 +37,17 @@ interface Member {
   govtIdImageUrl: string | null;
 }
 
+// Faculty get their own tab rather than sitting among the students.
+function tabOf(member: Member) {
+  if (member.year === FACULTY) return "faculty";
+  return isSmiInstitution(member.institution) ? "smi" : "other";
+}
+
 const YEAR_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 
 export default function MembersTable() {
   const [members, setMembers] = useState<Member[]>([]);
-  const [activeTab, setActiveTab] = useState<"smi" | "other">("smi");
+  const [activeTab, setActiveTab] = useState<"smi" | "other" | "faculty">("smi");
   const [search, setSearch] = useState("");
   const [yearFilter, setYearFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -72,18 +79,12 @@ export default function MembersTable() {
     return member.govtIdStatus;
   }
 
-  const smiCount = useMemo(
-    () => members.filter((member) => isSmiInstitution(member.institution)).length,
-    [members]
-  );
-  const otherCount = members.length - smiCount;
+  const smiCount = useMemo(() => members.filter((m) => tabOf(m) === "smi").length, [members]);
+  const facultyCount = useMemo(() => members.filter((m) => tabOf(m) === "faculty").length, [members]);
+  const otherCount = members.length - smiCount - facultyCount;
 
   const filtered = useMemo(() => {
-    const byTab = members.filter((member) =>
-      activeTab === "smi"
-        ? isSmiInstitution(member.institution)
-        : !isSmiInstitution(member.institution)
-    );
+    const byTab = members.filter((member) => tabOf(member) === activeTab);
 
     const bySearch = byTab.filter((member) =>
       `${member.fullName} ${member.clubId} ${member.department} ${member.institution}`
@@ -162,6 +163,13 @@ export default function MembersTable() {
         >
           Other Institutions ({otherCount})
         </button>
+
+        <button
+          className={activeTab === "faculty" ? styles.tabActive : styles.tab}
+          onClick={() => setActiveTab("faculty")}
+        >
+          Faculty ({facultyCount})
+        </button>
       </div>
 
       <div className={styles.filterBar}>
@@ -198,7 +206,9 @@ export default function MembersTable() {
           <option value="nameDesc">Sort: Name (Z-A)</option>
         </select>
 
-        <span className={styles.resultCount}>{filtered.length} students</span>
+        <span className={styles.resultCount}>
+          {filtered.length} {activeTab === "faculty" ? "faculty" : "students"}
+        </span>
       </div>
 
       <div className={styles.tableWrap}>
@@ -288,7 +298,7 @@ export default function MembersTable() {
                       </Link>
 
                       {member.membershipStatus === "PENDING" && (
-                        <button onClick={() => setMembership(member.id, "ACTIVE", "Member")}>
+                        <button onClick={() => setMembership(member.id, "ACTIVE", member.year === FACULTY ? "Faculty" : "Member")}>
                           Quick Approve
                         </button>
                       )}
@@ -310,7 +320,9 @@ export default function MembersTable() {
         </table>
 
         {filtered.length === 0 && (
-          <div className={styles.empty}>No students match these filters.</div>
+          <div className={styles.empty}>
+            {activeTab === "faculty" ? "No faculty match these filters." : "No students match these filters."}
+          </div>
         )}
       </div>
     </div>

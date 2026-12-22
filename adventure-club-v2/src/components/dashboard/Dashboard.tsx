@@ -22,6 +22,7 @@ import MyEventsCard from "./MyEventsCard";
 import Stats from "./Stats";
 import QuickActionCard from "./shared/QuickActionCard";
 import RecruitmentBanner from "@/components/shared/RecruitmentBanner";
+import EquipmentDashboardCard from "@/components/equipment/EquipmentDashboardCard";
 import {
   getJourneyAction,
   type RegistrationLike,
@@ -181,6 +182,8 @@ export default function Dashboard() {
           </Link>
         </div>
       )}
+
+      <EquipmentDashboardCard />
 
       <RecruitmentBanner variant="card" />
 
