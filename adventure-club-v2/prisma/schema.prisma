@@ -807,6 +807,13 @@ model Registration {
   // All" skips them. Marking it locks their final payment; undo unlocks it.
   finalPaymentNoShow Boolean @default(false)
 
+  // Admin-only notes per payment leg ("paid in cash to Sai", "friend paid
+  // for them"...). Never shown to the student. Payment.notes can't be used:
+  // it holds the screenshot URL.
+  initialPaymentNote String?
+  secondPaymentNote String?
+  finalPaymentNote String?
+
   // ===== College Reimbursement =====
 
   reimbursementAmount Int?

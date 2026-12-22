@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, Check, X, Unlock } from "lucide-react";
 import styles from "./PaymentDrawer.module.scss";
 import type { PaymentRegistration } from "./types";
+import PaymentNote from "./PaymentNote";
 
 interface Props {
   registration: PaymentRegistration;
@@ -471,6 +472,13 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
           >
             {resubmitting === "INITIAL" ? "Requesting..." : "Require Resubmission"}
           </button>
+
+          <PaymentNote
+            registrationId={registration.id}
+            type="INITIAL"
+            initial={registration.initialPaymentNote}
+            onSaved={refresh}
+          />
         </div>
 
         {/* Second Payment — only on a 3-installment trek. */}
@@ -588,6 +596,13 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
             >
               {resubmitting === "SECOND" ? "Requesting..." : "Require Resubmission"}
             </button>
+
+            <PaymentNote
+              registrationId={registration.id}
+              type="SECOND"
+              initial={registration.secondPaymentNote}
+              onSaved={refresh}
+            />
           </div>
         )}
 
@@ -757,6 +772,13 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
             >
               {resubmitting === "FINAL" ? "Requesting..." : "Require Resubmission"}
             </button>
+
+            <PaymentNote
+              registrationId={registration.id}
+              type="FINAL"
+              initial={registration.finalPaymentNote}
+              onSaved={refresh}
+            />
           </div>
         )}
 

@@ -542,6 +542,9 @@ export default function PaymentsTable({ trekId }: Props) {
       "Bond Form",
       "WhatsApp Invite",
       "WhatsApp Group",
+      isSingleInstallment ? "Payment Notes" : "Initial Notes",
+      ...(hasSecondInstallment ? ["Second Notes"] : []),
+      ...(!isSingleInstallment ? ["Final Notes"] : []),
     ];
 
     const rows = filtered.map((registration, i) => {
@@ -565,6 +568,9 @@ export default function PaymentsTable({ trekId }: Props) {
         registration.bondFormSubmitted ? "Submitted" : "Pending",
         registration.whatsappInviteSentAt ? "Sent" : "Not Sent",
         registration.whatsappGroupJoined ? "In Group" : "Not in Group",
+        registration.initialPaymentNote ?? "",
+        ...(hasSecondInstallment ? [registration.secondPaymentNote ?? ""] : []),
+        ...(!isSingleInstallment ? [registration.finalPaymentNote ?? ""] : []),
       ];
     });
 
