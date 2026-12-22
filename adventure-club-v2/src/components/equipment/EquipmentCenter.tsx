@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 
 import {
+  APPROVAL_SLOTS,
+  type ApprovalSlot,
   EQUIPMENT_CATEGORIES,
   daysUntilReturn,
   formatEquipmentDate,
@@ -91,6 +93,10 @@ type Checkout = {
   requestedById: string;
   requestedByName: string;
   decidedByName: string | null;
+  presidentApprovedByName: string | null;
+  presidentApprovedAt: string | null;
+  equipmentHeadApprovedByName: string | null;
+  equipmentHeadApprovedAt: string | null;
   decidedAt: string | null;
   rejectReason: string | null;
   returnedAt: string | null;
@@ -106,6 +112,8 @@ type Me = {
   clubRole: string;
   canRequest: boolean;
   canApprove: boolean;
+  approvalSlot: ApprovalSlot | null;
+  canDelete: boolean;
   canManageInventory: boolean;
   isFacultyHead: boolean;
 };
@@ -130,6 +138,11 @@ async function postJson(url: string, body: unknown, method = "POST") {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Something went wrong.");
   return data;
+}
+
+// Name of whoever approved this request in that slot, or null.
+function approvedBy(checkout: Checkout, slot: ApprovalSlot) {
+  return slot === "president" ? checkout.presidentApprovedByName : checkout.equipmentHeadApprovedByName;
 }
 
 function dueLabel(checkout: Checkout) {
@@ -187,7 +200,7 @@ export default function EquipmentCenter() {
     tab ||
     (me.isFacultyHead
       ? "out"
-      : me.canApprove && pending.length > 0
+      : me.canApprove && pending.some((c) => !approvedBy(c, me.approvalSlot!))
         ? "requests"
         : me.canRequest
           ? "cart"
@@ -207,8 +220,9 @@ export default function EquipmentCenter() {
         <div>
           <h1>Equipment</h1>
           <p className={styles.muted}>
-            Club gear kept in the college store. Pick what you need, say when it comes back, and a
-            head approves it. The faculty head, President, Logistics Head and Event Head are emailed when gear goes out and when it comes back.
+            Club gear kept in the college store. Pick what you need, say when it comes back, and
+            both the President and the Equipment Head approve it. The faculty head and club heads are
+            emailed when gear goes out and when it comes back.
           </p>
         </div>
 
@@ -266,7 +280,10 @@ export default function EquipmentCenter() {
       )}
       {activeTab === "inventory" && <InventoryTab data={data} onChanged={load} />}
       {activeTab === "history" && (
-        <CheckoutList me={me} checkouts={history} empty="No past requests yet." onChanged={load} />
+        <>
+          {me.canDelete && history.length > 0 && <ClearHistory count={history.length} onChanged={load} />}
+          <CheckoutList me={me} checkouts={history} empty="No past requests yet." onChanged={load} />
+        </>
       )}
     </div>
   );
@@ -528,7 +545,7 @@ function CartTab({
         <button type="button" className={styles.primaryWide} disabled={submitting} onClick={submit}>
           {submitting ? "Sending..." : "Send for approval"}
         </button>
-        <p className={styles.hint}>The Admin, President or Logistics Head approves it.</p>
+        <p className={styles.hint}>Needs approval from both the President and the Equipment Head.</p>
       </aside>
     </div>
   );
@@ -566,7 +583,7 @@ function CheckoutList({
 }
 
 const STATUS_TEXT: Record<string, string> = {
-  PENDING: "Waiting approval",
+  PENDING: "Waiting for approvals",
   APPROVED: "Out of store",
   RETURNED: "Returned",
   REJECTED: "Not approved",
@@ -643,10 +660,33 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
 
       {checkout.notes && <p className={styles.noteText}>&ldquo;{checkout.notes}&rdquo;</p>}
 
+      {checkout.status === "PENDING" && (
+        <div className={styles.approvals}>
+          {APPROVAL_SLOTS.map(({ slot, label }) => {
+            const name = approvedBy(checkout, slot);
+            return (
+              <span key={slot} className={name ? styles.approvalDone : styles.approvalWaiting}>
+                {name ? <Check size={13} /> : <CalendarDays size={13} />}
+                {label}: {name ? `approved (${name})` : "waiting"}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       <p className={styles.trail}>
         Requested by {checkout.requestedByName} on {formatEquipmentDate(checkout.createdAt)}
-        {checkout.decidedByName &&
-          ` · ${checkout.status === "REJECTED" ? "Rejected" : "Approved"} by ${checkout.decidedByName}`}
+        {checkout.status === "REJECTED" && checkout.decidedByName && ` · Rejected by ${checkout.decidedByName}`}
+        {checkout.status !== "PENDING" &&
+          checkout.status !== "REJECTED" &&
+          checkout.presidentApprovedByName &&
+          checkout.equipmentHeadApprovedByName &&
+          ` · Approved by ${checkout.presidentApprovedByName} (President) and ${checkout.equipmentHeadApprovedByName} (Equipment Head)`}
+        {checkout.status !== "PENDING" &&
+          checkout.status !== "REJECTED" &&
+          !(checkout.presidentApprovedByName && checkout.equipmentHeadApprovedByName) &&
+          checkout.decidedByName &&
+          ` · Approved by ${checkout.decidedByName}`}
         {checkout.returnedAt &&
           ` · Returned ${formatEquipmentDate(checkout.returnedAt)}${checkout.returnedMarkedByName ? ` (marked by ${checkout.returnedMarkedByName})` : ""}`}
       </p>
@@ -677,11 +717,13 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
 
       {!mode && (
         <div className={styles.actions}>
-          {checkout.status === "PENDING" && me.canApprove && (
+          {checkout.status === "PENDING" && me.approvalSlot && (
             <>
-              <button type="button" className={styles.primary} disabled={busy} onClick={() => act("approve")}>
-                <Check size={15} /> Approve
-              </button>
+              {!approvedBy(checkout, me.approvalSlot) && (
+                <button type="button" className={styles.primary} disabled={busy} onClick={() => act("approve")}>
+                  <Check size={15} /> Approve as {me.approvalSlot === "president" ? "President" : "Equipment Head"}
+                </button>
+              )}
               <button type="button" className={styles.dangerOutline} onClick={() => setMode("reject")}>
                 <X size={15} /> Reject
               </button>
@@ -697,11 +739,58 @@ function CheckoutCard({ me, checkout, onChanged }: { me: Me; checkout: Checkout;
               <Undo2 size={15} /> Mark returned
             </button>
           )}
+          {me.canDelete && (
+            <button
+              type="button"
+              className={styles.deleteButton}
+              disabled={busy}
+              onClick={() => {
+                const warning =
+                  checkout.status === "APPROVED"
+                    ? `Delete "${checkout.purpose}"? This gear is still out — deleting it counts it as back in the store. This can't be undone.`
+                    : `Delete "${checkout.purpose}"? This can't be undone.`;
+                if (window.confirm(warning)) act("delete");
+              }}
+            >
+              <Trash2 size={14} /> Delete
+            </button>
+          )}
         </div>
       )}
 
       {error && <p className={styles.error}>{error}</p>}
     </article>
+  );
+}
+
+function ClearHistory({ count, onChanged }: { count: number; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function clear() {
+    if (!window.confirm(`Delete all ${count} past request${count === 1 ? "" : "s"} (returned, rejected, cancelled)? This can't be undone.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/equipment/checkouts", { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message || "Couldn't clear history.");
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't clear history.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={styles.historyBar}>
+      <span className={styles.muted}>Past requests: returned, rejected and cancelled.</span>
+      <button type="button" className={styles.dangerOutline} disabled={busy} onClick={clear}>
+        <Trash2 size={14} /> Clear history
+      </button>
+      {error && <span className={styles.error}>{error}</span>}
+    </div>
   );
 }
 

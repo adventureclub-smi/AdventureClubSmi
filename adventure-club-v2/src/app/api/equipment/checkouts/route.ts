@@ -4,6 +4,22 @@ import { getCurrentUser } from "@/lib/current-user";
 import { equipmentPermissions, equipmentUsage } from "@/lib/equipment";
 import { parseEquipmentDate } from "@/lib/equipment-shared";
 
+// Clear history: delete every finished request (returned, rejected,
+// cancelled). Pending requests and gear that's still out are kept.
+export async function DELETE() {
+  const user = await getCurrentUser();
+  if (!equipmentPermissions(user).canDelete) {
+    return NextResponse.json(
+      { message: "Only the Admin, President or Equipment Head can clear history." },
+      { status: 403 }
+    );
+  }
+  const result = await prisma.equipmentCheckout.deleteMany({
+    where: { status: { in: ["RETURNED", "REJECTED", "CANCELLED"] } },
+  });
+  return NextResponse.json({ deleted: result.count });
+}
+
 // File a request to take equipment out (the "cart" checkout).
 export async function POST(request: Request) {
   const user = await getCurrentUser();

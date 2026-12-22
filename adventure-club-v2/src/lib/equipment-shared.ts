@@ -3,11 +3,22 @@
 export const FACULTY_HEAD_ROLE = "Faculty Head";
 export const FACULTY_ROLE = "Faculty";
 
-// Heads who approve taking gear out of the store.
-export const EQUIPMENT_APPROVER_ROLES = new Set(["Admin", "President", "Logistics Head"]);
+export const EQUIPMENT_HEAD_ROLE = "Equipment Head";
 
-// Besides the approvers, the logistics team can add/edit/remove items.
-export const EQUIPMENT_INVENTORY_ROLES = new Set(["Logistics Team"]);
+// Gear leaves the store only once BOTH of these have approved, in either
+// order. Each request records one approval per slot.
+export type ApprovalSlot = "president" | "equipmentHead";
+export const APPROVAL_SLOTS: { slot: ApprovalSlot; role: string; label: string }[] = [
+  { slot: "president", role: "President", label: "President" },
+  { slot: "equipmentHead", role: EQUIPMENT_HEAD_ROLE, label: "Equipment Head" },
+];
+
+export function approvalSlotFor(clubRole: string): ApprovalSlot | null {
+  return APPROVAL_SLOTS.find((s) => s.role === clubRole)?.slot ?? null;
+}
+
+// Besides the two approvers, these can add/edit/remove items.
+export const EQUIPMENT_INVENTORY_ROLES = new Set(["Admin", "Logistics Head", "Logistics Team"]);
 
 export const EQUIPMENT_CATEGORIES = [
   "Tents & Shelter",

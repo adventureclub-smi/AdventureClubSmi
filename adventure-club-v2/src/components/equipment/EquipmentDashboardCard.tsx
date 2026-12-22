@@ -11,6 +11,8 @@ type Checkout = {
   id: string;
   status: string;
   purpose: string;
+  presidentApprovedByName?: string | null;
+  equipmentHeadApprovedByName?: string | null;
   takenByName: string;
   takenByPhone: string | null;
   takeOutDate: string;
@@ -19,7 +21,7 @@ type Checkout = {
 };
 
 type Data = {
-  me: { isFacultyHead: boolean; canApprove: boolean };
+  me: { isFacultyHead: boolean; canApprove: boolean; approvalSlot: "president" | "equipmentHead" | null };
   checkouts: Checkout[];
 };
 
@@ -55,7 +57,14 @@ export default function EquipmentDashboardCard() {
   const out = data.checkouts
     .filter((c) => c.status === "APPROVED")
     .sort((a, b) => new Date(a.returnDate).getTime() - new Date(b.returnDate).getTime());
-  const pending = data.checkouts.filter((c) => c.status === "PENDING").length;
+  const pendingList = data.checkouts.filter((c) => c.status === "PENDING");
+  const pending = pendingList.length;
+  // Requests still missing THIS viewer's approval (President or Equipment Head).
+  const needsMe = data.me.approvalSlot
+    ? pendingList.filter((c) =>
+        data.me.approvalSlot === "president" ? !c.presidentApprovedByName : !c.equipmentHeadApprovedByName
+      ).length
+    : 0;
   const overdue = out.filter((c) => isOverdue(c)).length;
   const itemsOut = out.reduce((sum, c) => sum + c.items.reduce((s, i) => s + i.quantity, 0), 0);
 
@@ -68,11 +77,10 @@ export default function EquipmentDashboardCard() {
           <p>
             {itemsOut} item{itemsOut === 1 ? "" : "s"} out
             {overdue > 0 && <span className={styles.danger}> · {overdue} overdue</span>}
-            {pending > 0 && (
-              <span className={styles.warn}>
-                {" "}
-                · {pending} waiting {data.me.canApprove ? "for your approval" : "approval"}
-              </span>
+            {needsMe > 0 ? (
+              <span className={styles.warn}> · {needsMe} waiting for your approval</span>
+            ) : (
+              pending > 0 && <span className={styles.warn}> · {pending} waiting for approval</span>
             )}
           </p>
         </div>

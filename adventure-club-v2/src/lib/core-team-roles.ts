@@ -31,6 +31,7 @@ export const NON_CORE_CLUB_ROLES = new Set([
 // Every other position: real team roles that aren't already elevated.
 export const PLAIN_CORE_CLUB_ROLES = new Set([
   "Guides",
+  "Equipment Head",
   "Logistics Team",
   "Event Team",
   "Visual Team Head",

@@ -1610,7 +1610,7 @@ type EquipmentCheckoutItem {
 }
 
 // A request to take gear out of the store. Lifecycle:
-// PENDING (waiting for a head's approval) -> APPROVED (out of the store)
+// PENDING (waiting for the President AND the Equipment Head) -> APPROVED (out of the store)
 // -> RETURNED. Or PENDING -> REJECTED / CANCELLED.
 // "Overdue" isn't stored: it's APPROVED with returnDate in the past.
 model EquipmentCheckout {
@@ -1634,6 +1634,19 @@ model EquipmentCheckout {
   notes String?
 
   status String @default("PENDING")
+
+  // Both must approve before the gear counts as out (status APPROVED).
+  presidentApprovedById String? @db.ObjectId
+
+  presidentApprovedByName String?
+
+  presidentApprovedAt DateTime?
+
+  equipmentHeadApprovedById String? @db.ObjectId
+
+  equipmentHeadApprovedByName String?
+
+  equipmentHeadApprovedAt DateTime?
 
   requestedById String @db.ObjectId
 

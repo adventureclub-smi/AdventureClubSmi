@@ -223,6 +223,29 @@ $accent-soft: rgba(0, 160, 115, 0.14);
   }
 }
 
+.deleteButton {
+  @extend %button;
+  margin-left: auto;
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--color-text-muted);
+  border-color: rgba(245, 245, 245, 0.12);
+
+  &:hover:not(:disabled) {
+    color: #ff7a7a;
+    border-color: rgba(255, 122, 122, 0.4);
+  }
+}
+
+.historyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .textButton {
   background: none;
   border: none;
@@ -620,6 +643,33 @@ $accent-soft: rgba(0, 160, 115, 0.14);
   font-size: 13px;
   color: var(--color-text-muted);
   font-style: italic;
+}
+
+.approvals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.approvalDone,
+.approvalWaiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.approvalDone {
+  background: rgba(0, 160, 115, 0.14);
+  color: var(--color-accent);
+}
+
+.approvalWaiting {
+  background: rgba(255, 190, 60, 0.12);
+  color: #ffc14d;
 }
 
 .trail {

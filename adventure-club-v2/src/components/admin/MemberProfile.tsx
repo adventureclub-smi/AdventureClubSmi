@@ -514,6 +514,7 @@ export default function MemberProfile({
                 <option>Guides</option>
                 <option>Logistics Head</option>
                 <option>Logistics Team</option>
+                <option>Equipment Head</option>
                 <option>Event Head</option>
                 <option>Event Team</option>
                 <option>Visual Team Head</option>

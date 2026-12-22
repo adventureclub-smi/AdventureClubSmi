@@ -6,7 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { isCoreTeamRole } from "@/lib/core-team-roles";
 import {
   FACULTY_HEAD_ROLE,
-  EQUIPMENT_APPROVER_ROLES,
+  EQUIPMENT_HEAD_ROLE,
+  approvalSlotFor,
+  type ApprovalSlot,
   EQUIPMENT_INVENTORY_ROLES,
   formatEquipmentDate,
 } from "@/lib/equipment-shared";
@@ -18,7 +20,9 @@ export type EquipmentPermissions = {
   canView: boolean;
   canRequest: boolean;
   canApprove: boolean;
+  approvalSlot: ApprovalSlot | null;
   canManageInventory: boolean;
+  canDelete: boolean;
   isFacultyHead: boolean;
 };
 
@@ -28,19 +32,25 @@ export function equipmentPermissions(user: Viewer | null): EquipmentPermissions 
       canView: false,
       canRequest: false,
       canApprove: false,
+      approvalSlot: null,
       canManageInventory: false,
+      canDelete: false,
       isFacultyHead: false,
     };
   }
 
   const isFacultyHead = user.clubRole === FACULTY_HEAD_ROLE;
   const isTeam = user.role === "admin" || isCoreTeamRole(user.clubRole);
-  const canApprove = EQUIPMENT_APPROVER_ROLES.has(user.clubRole);
+  const approvalSlot = approvalSlotFor(user.clubRole);
+  const canApprove = approvalSlot !== null;
 
   return {
     canView: isTeam || isFacultyHead,
     canRequest: isTeam || isFacultyHead,
     canApprove,
+    approvalSlot,
+    // Deleting requests/history: the two approvers and the Admin account.
+    canDelete: canApprove || user.clubRole === "Admin",
     canManageInventory: canApprove || EQUIPMENT_INVENTORY_ROLES.has(user.clubRole),
     isFacultyHead,
   };
@@ -71,7 +81,13 @@ export async function equipmentUsage() {
 // The faculty head and the club heads below are emailed when gear actually
 // leaves the store (approved) and when it comes back. Requests and
 // decisions show up on the Equipment page and dashboard instead.
-const EQUIPMENT_EMAIL_ROLES = [FACULTY_HEAD_ROLE, "President", "Logistics Head", "Event Head"];
+const EQUIPMENT_EMAIL_ROLES = [
+  FACULTY_HEAD_ROLE,
+  "President",
+  EQUIPMENT_HEAD_ROLE,
+  "Logistics Head",
+  "Event Head",
+];
 
 // Local testing runs against the live database and real inboxes — setting
 // EQUIPMENT_EMAILS_OFF=1 for a dev run keeps test requests from emailing
@@ -127,7 +143,7 @@ export async function notifyEquipmentApproved(checkout: EquipmentCheckout) {
     `Club equipment going out: ${checkout.purpose} (back by ${formatEquipmentDate(checkout.returnDate)})`,
     emailShell(`
       <h2>Club equipment is being taken out</h2>
-      <p>The following equipment has been approved to leave the college store${checkout.decidedByName ? ` (approved by ${escapeHtml(checkout.decidedByName)})` : ""}.</p>
+      <p>The following equipment has been approved to leave the college store${checkout.presidentApprovedByName && checkout.equipmentHeadApprovedByName ? ` (approved by ${escapeHtml(checkout.presidentApprovedByName)}, President, and ${escapeHtml(checkout.equipmentHeadApprovedByName)}, Equipment Head)` : ""}.</p>
       ${detailsBlock(checkout)}
       ${emailButton(`${getSiteUrl()}/dashboard/equipment`, "Track equipment")}
     `)
