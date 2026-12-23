@@ -48,3 +48,20 @@ export const FACULTY = "Faculty";
 // Collected at Campus Event registration (see EventRegistration.gender) to
 // let the team draw balance each team's gender split.
 export const GENDERS = ["Male", "Female", "Other"];
+
+// Anyone not from SMI is "another department" — they don't get the club
+// cover, so admin views flag them and the trek's otherDeptPrice applies.
+// Empty institution (old accounts, missing guest college) counts as SMI so
+// nobody gets flagged on a guess.
+export function isOtherDepartment(institution?: string | null): boolean {
+  const v = (institution ?? "").trim();
+  if (!v) return false;
+  return v !== SMI && !/srishti|\bSMI\b/i.test(v);
+}
+
+// "Manipal Institute of Technology (MIT)" -> "MIT"; falls back to the name.
+export function shortInstitution(institution?: string | null): string {
+  const v = (institution ?? "").trim();
+  const m = v.match(/\(([^)]+)\)\s*$/);
+  return m ? m[1] : v;
+}

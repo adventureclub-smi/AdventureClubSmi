@@ -46,6 +46,8 @@ export type PaymentRegistration = {
     phoneNumber?: string;
     year?: string;
     course?: string | null;
+    institution?: string | null;
+    department?: string | null;
     collegeRollNumber?: string | null;
     upiId?: string | null;
     upiPhone?: string | null;
@@ -55,6 +57,8 @@ export type PaymentRegistration = {
   guestRollNo?: string | null;
   guestYear?: string | null;
   guestCourse?: string | null;
+  guestInstitution?: string | null;
+  guestDepartment?: string | null;
   guestPhoneNumber?: string | null;
 
   payments?: PaymentRecord[];
@@ -63,5 +67,13 @@ export type PaymentRegistration = {
     installments?: number;
     isHistorical?: boolean;
     whatsappGroupLink?: string | null;
+    otherDeptPrice?: number | null;
+    price?: number;
   };
 };
+
+// Where the participant studies: the account's institution, or the college a
+// guest typed in.
+export function participantInstitution(r: PaymentRegistration): string | null {
+  return r.user?.institution ?? r.guestInstitution ?? null;
+}

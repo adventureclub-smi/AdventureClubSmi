@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import styles from "./PaymentsTable.module.scss";
 import PaymentDrawer from "./PaymentDrawer";
-import type { PaymentRegistration } from "./types";
+import { participantInstitution, type PaymentRegistration } from "./types";
+import { isOtherDepartment, shortInstitution } from "@/lib/academic-options";
 
 type Registration = PaymentRegistration;
 
@@ -45,6 +46,7 @@ type FilterOption =
   | "secondProof"
   | "finalProof"
   | "whatsappPending"
+  | "otherDept"
   | "removed";
 
 type SortOption = "nameAsc" | "nameDesc" | "orderAsc" | "orderDesc";
@@ -55,6 +57,7 @@ const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
   { value: "secondProof", label: "Second: Proof to check" },
   { value: "finalProof", label: "Final: Proof to check" },
   { value: "whatsappPending", label: "WhatsApp: Not in group yet" },
+  { value: "otherDept", label: "Other departments" },
   { value: "initialPaid", label: "Initial: Paid" },
   { value: "initialDidNotPay", label: "Initial: Didn't Pay" },
   { value: "initialPending", label: "Initial: Pending" },
@@ -226,6 +229,17 @@ const STAGE_CLASS: Record<PaymentStage, string> = {
   second: "stageSecond",
   final: "stageFinal",
 };
+
+// Blue tag for students from outside SMI (no club cover, different cost).
+function OtherDeptTag({ registration }: { registration: Registration }) {
+  const inst = participantInstitution(registration);
+  if (!isOtherDepartment(inst)) return null;
+  return (
+    <span className={styles.otherDeptTag} title={inst ?? undefined}>
+      {shortInstitution(inst)}
+    </span>
+  );
+}
 
 export default function PaymentsTable({ trekId }: Props) {
   const [registrations, setRegistrations] = useState<Registration[]>([]);
@@ -467,6 +481,8 @@ export default function PaymentsTable({ trekId }: Props) {
       if (registration.hiddenFromPayments) return false;
 
       switch (filterBy) {
+        case "otherDept":
+          return isOtherDepartment(participantInstitution(registration));
         case "initialPaid":
           return initialDone(registration);
         case "initialDidNotPay":
@@ -846,6 +862,7 @@ export default function PaymentsTable({ trekId }: Props) {
                         {registration.hiddenFromPayments && (
                           <span className={styles.removedTag}>Removed</span>
                         )}
+                        <OtherDeptTag registration={registration} />
                       </strong>
                       <small>
                         {registration.user?.clubId ?? "Guest"} · ₹{totalPaidAmount(registration)}
@@ -910,6 +927,7 @@ export default function PaymentsTable({ trekId }: Props) {
                       {registration.hiddenFromPayments && (
                         <span className={styles.removedTag}>Removed</span>
                       )}
+                      <OtherDeptTag registration={registration} />
                     </td>
                     <td>{registration.user?.clubId ?? "-"}</td>
                     <td>{paymentStatusText(registration, "initial")}</td>
@@ -961,6 +979,7 @@ export default function PaymentsTable({ trekId }: Props) {
                         {registration.hiddenFromPayments && (
                           <span className={styles.removedTag}>Removed</span>
                         )}
+                        <OtherDeptTag registration={registration} />
                       </h3>
                       <p>{clubId}</p>
                     </div>

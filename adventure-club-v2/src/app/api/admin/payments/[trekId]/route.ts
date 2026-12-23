@@ -48,6 +48,8 @@ export async function GET(
     phoneNumber: true,
     year: true,
     course: true,
+    institution: true,
+    department: true,
     collegeRollNumber: true,
     upiId: true,
     upiPhone: true,

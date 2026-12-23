@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Pencil, Check, X, Unlock } from "lucide-react";
 import styles from "./PaymentDrawer.module.scss";
-import type { PaymentRegistration } from "./types";
+import { participantInstitution, type PaymentRegistration } from "./types";
+import { isOtherDepartment } from "@/lib/academic-options";
 import PaymentNote from "./PaymentNote";
 
 interface Props {
@@ -28,6 +29,8 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
   const secondPayment = registration.payments?.find((p) => p.type === "SECOND");
   const finalPayment = registration.payments?.find((p) => p.type === "FINAL");
   const isSingleInstallment = registration.trek?.installments === 1;
+  const institution = participantInstitution(registration);
+  const otherDept = isOtherDepartment(institution);
   const hasSecondInstallment = registration.trek?.installments === 3;
 
   const [method, setMethod] = useState("Cash");
@@ -302,6 +305,39 @@ export default function PaymentDrawer({ registration, onClose, refresh }: Props)
             <span>Email</span>
             <strong>{registration.user?.email || "-"}</strong>
           </div>
+
+          <div className={styles.item}>
+            <span>Year</span>
+            <strong>{registration.user?.year || registration.guestYear || "-"}</strong>
+          </div>
+
+          <div className={styles.item}>
+            <span>Institution</span>
+            <strong>{institution || "-"}</strong>
+          </div>
+
+          {(registration.user?.course || registration.user?.department || registration.guestCourse || registration.guestDepartment) && (
+            <div className={styles.item}>
+              <span>Course</span>
+              <strong>
+                {registration.user?.course ||
+                  registration.user?.department ||
+                  registration.guestCourse ||
+                  registration.guestDepartment}
+              </strong>
+            </div>
+          )}
+
+          {otherDept && (
+            <div className={styles.item}>
+              <span>Other department</span>
+              <strong style={{ color: "#60a5fa" }}>
+                {registration.trek?.otherDeptPrice != null
+                  ? `Pays ₹${registration.trek.otherDeptPrice} (no club cover)`
+                  : "No club cover"}
+              </strong>
+            </div>
+          )}
 
           <div className={styles.item}>
             <span>Status</span>
