@@ -13,6 +13,7 @@ type Registration = {
   remarks: string | null;
 
   paymentPortal: boolean;
+  hiddenFromPayments?: boolean;
 
   initialPaymentPaid: boolean;
   offlinePaymentVerified: boolean;
@@ -176,6 +177,30 @@ export default function RegistrationDrawer({
     alert("Something went wrong.");
   }
 }
+
+  // Undo "Remove from Payments" (set from the Payments drawer) without
+  // leaving this page — otherwise this card says "Added" while the person
+  // is nowhere to be seen in Payments.
+  async function restoreToPayments() {
+    if (!registration) return;
+    try {
+      const res = await fetch("/api/admin/payments/hide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId: registration.id, hidden: false }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || "Couldn't restore them.");
+        return;
+      }
+      onRefresh();
+      onClose();
+    } catch (err) {
+      console.error(err);
+      alert("Something went wrong.");
+    }
+  }
 
   async function resendWhatsappInvite() {
     if (!registration) return;
@@ -651,7 +676,21 @@ export default function RegistrationDrawer({
         <div className={styles.card}>
   <h3>Payment Portal</h3>
 
-  {registration.paymentPortal ? (
+  {registration.paymentPortal && registration.hiddenFromPayments ? (
+    <>
+      <p>
+        ⚠️ Removed from the Payments list (someone pressed &quot;Remove from
+        Payments&quot;), so they won&apos;t show up there.
+      </p>
+
+      <button
+        className={styles.primaryButton}
+        onClick={restoreToPayments}
+      >
+        Restore to Payments
+      </button>
+    </>
+  ) : registration.paymentPortal ? (
     <>
       <p>
         ✅ Participant has been added to the
