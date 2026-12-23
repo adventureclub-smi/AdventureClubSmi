@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import styles from "./BookingManager.module.scss";
+import { isOtherDepartment, shortInstitution } from "@/lib/academic-options";
 
 type Person = {
   registrationId: string;
@@ -25,6 +26,7 @@ type Person = {
   phoneNumber: string | null;
   isGuest: boolean;
   year: string | null;
+  institution: string | null;
   status: string;
   govtIdType: string | null;
   govtIdNumber: string | null;
@@ -91,9 +93,34 @@ function sortPeople(list: Person[], sort: SortKey) {
   });
 }
 
+// SMI students first (with year breaks), then everyone from other
+// departments in their own block under a separate heading — they're booked
+// and charged differently, so they shouldn't blend into the year groups.
+function withYearBreaks(
+  list: Person[],
+  sort: SortKey,
+  render: (person: Person) => React.ReactNode,
+  as: "div" | "li" = "div"
+) {
+  const others = list.filter((p) => isOtherDepartment(p.institution));
+  if (others.length === 0) return yearBlocks(list, sort, render, as);
+  const smi = list.filter((p) => !isOtherDepartment(p.institution));
+  const Tag = as;
+  return [
+    ...yearBlocks(smi, sort, render, as),
+    <Tag
+      key="other-dept-break"
+      className={`${styles.yearBreak} ${styles.otherDeptBreak} ${smi.length === 0 ? styles.yearBreakFirst : ""}`}
+    >
+      Other departments <span>({others.length})</span>
+    </Tag>,
+    ...others.map(render),
+  ];
+}
+
 // When sorted by year, a small heading (with a gap above it) starts each
 // year's block, so 1st / 2nd / 3rd years read as separate groups.
-function withYearBreaks(
+function yearBlocks(
   list: Person[],
   sort: SortKey,
   render: (person: Person) => React.ReactNode,
@@ -259,6 +286,11 @@ function PersonRow({
             </>
           )}
           {person.isGuest && <span className={styles.guestTag}>Guest</span>}
+          {isOtherDepartment(person.institution) && (
+            <span className={styles.otherDeptTag} title={person.institution ?? undefined}>
+              {shortInstitution(person.institution)}
+            </span>
+          )}
         </div>
 
         <span className={styles.regNumber}>

@@ -576,3 +576,22 @@
 .yearBreakFirst {
   margin-top: 4px;
 }
+
+// Students from outside SMI: own heading + tag, in blue.
+.otherDeptBreak {
+  margin-top: 30px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(59, 130, 246, 0.45);
+  color: #60a5fa;
+}
+
+.otherDeptTag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #60a5fa;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}

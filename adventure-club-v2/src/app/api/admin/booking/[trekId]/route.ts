@@ -33,6 +33,7 @@ export async function GET(
     phoneNumber: r.isGuest ? r.guestPhoneNumber : r.user?.phoneNumber,
     isGuest: r.isGuest,
     year: (r.isGuest ? r.guestYear : r.user?.year) || null,
+    institution: (r.isGuest ? r.guestInstitution : r.user?.institution) || null,
     status: r.status,
     govtIdType: r.user?.govtIdType ?? null,
     govtIdNumber: r.user?.govtIdNumber ?? null,
