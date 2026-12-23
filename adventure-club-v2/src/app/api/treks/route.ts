@@ -66,6 +66,7 @@ export async function POST(req: Request) {
       costBreakdown,
       clubCoverMin,
       clubCoverMax,
+      otherDeptPrice,
 
       // Transport
       transportIncluded,
@@ -214,6 +215,7 @@ export async function POST(req: Request) {
         costBreakdown: parseCostBreakdown(costBreakdown),
         clubCoverMin: parseOptionalAmount(clubCoverMin),
         clubCoverMax: parseOptionalAmount(clubCoverMax),
+        otherDeptPrice: parseOptionalAmount(otherDeptPrice),
 
         // -------------------------
         // Transport

@@ -44,6 +44,7 @@ type FormState = {
   costBreakdown: { label: string; amount: string }[];
   clubCoverMin: string;
   clubCoverMax: string;
+  otherDeptPrice: string;
   transportIncluded: boolean;
   bonfireIncluded: boolean;
 };
@@ -82,6 +83,7 @@ const emptyForm: FormState = {
   costBreakdown: [],
   clubCoverMin: "",
   clubCoverMax: "",
+  otherDeptPrice: "",
   transportIncluded: false,
   bonfireIncluded: false,
 };
@@ -182,6 +184,7 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
           })),
           clubCoverMin: trek.clubCoverMin != null ? String(trek.clubCoverMin) : "",
           clubCoverMax: trek.clubCoverMax != null ? String(trek.clubCoverMax) : "",
+          otherDeptPrice: trek.otherDeptPrice != null ? String(trek.otherDeptPrice) : "",
           transportIncluded: trek.transportIncluded ?? false,
           bonfireIncluded: trek.bonfireIncluded ?? false,
         });
@@ -293,6 +296,7 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
         .map((item) => ({ label: item.label.trim(), amount: Number(item.amount) })),
       clubCoverMin: form.clubCoverMin !== "" ? Number(form.clubCoverMin) : null,
       clubCoverMax: form.clubCoverMax !== "" ? Number(form.clubCoverMax) : null,
+      otherDeptPrice: form.otherDeptPrice !== "" ? Number(form.otherDeptPrice) : null,
       countsAsPeak: form.countsAsPeak,
       isTest: form.isTest,
       testVisibleToUserIds: form.isTest ? form.testVisibleToUserIds : [],
@@ -552,6 +556,22 @@ export default function CreateTrekForm({ trekId }: { trekId?: string }) {
                 value={form.price}
                 onChange={handleChange}
                 required
+              />
+            </label>
+
+            <label className={styles.field}>
+              <span>Cost for Other Departments (₹)</span>
+              <small>
+                Optional. What students from other departments pay (no club cover).
+                Leave blank to show only the cost above.
+              </small>
+              <input
+                type="number"
+                min="0"
+                name="otherDeptPrice"
+                placeholder="e.g. 1750"
+                value={form.otherDeptPrice}
+                onChange={handleChange}
               />
             </label>
 

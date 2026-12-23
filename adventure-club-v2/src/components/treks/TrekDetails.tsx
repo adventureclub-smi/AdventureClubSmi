@@ -58,6 +58,7 @@ type Trek = {
   costBreakdown?: { label: string; amount: number }[] | null;
   clubCoverMin?: number | null;
   clubCoverMax?: number | null;
+  otherDeptPrice?: number | null;
   transportIncluded?: boolean;
   bonfireIncluded?: boolean;
   campNights?: number;
@@ -354,7 +355,7 @@ export default function TrekDetails({
                 </div>
               )}
               <div className={`${styles.costLine} ${styles.costPay}`}>
-                <span>You pay</span>
+                <span>{trek.otherDeptPrice != null ? "You pay (SMI students)" : "You pay"}</span>
                 <strong>{isFree ? "Free" : `₹${trek.price}`}</strong>
               </div>
               {refundRange && (
@@ -363,6 +364,21 @@ export default function TrekDetails({
                   <strong>{refundRange}</strong>
                 </div>
               )}
+              {trek.otherDeptPrice != null && (
+                <div className={`${styles.costLine} ${styles.costOther}`}>
+                  <span>Other departments pay (no club cover)</span>
+                  <strong>₹{trek.otherDeptPrice}</strong>
+                </div>
+              )}
+            </div>
+          )}
+
+          {costItems.length === 0 && trek.otherDeptPrice != null && (
+            <div className={styles.reimbursementNote}>
+              <Wallet size={14} />
+              <span>
+                Other departments pay ₹{trek.otherDeptPrice} (no club cover)
+              </span>
             </div>
           )}
 

@@ -172,6 +172,10 @@ export async function PUT(
             ? Number(body.expectedReimbursementMax)
             : null,
 
+        ...(body.otherDeptPrice !== undefined
+          ? { otherDeptPrice: parseOptionalAmount(body.otherDeptPrice) }
+          : {}),
+
         // Cost breakdown (only touched when the form sends it)
         ...(body.costBreakdown !== undefined
           ? {

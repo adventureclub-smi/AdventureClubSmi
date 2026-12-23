@@ -557,3 +557,16 @@
     color: #00c08b;
   }
 }
+
+// Separate price for students from other departments (no club cover).
+.costOther {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+
+  strong {
+    color: #fff;
+  }
+}

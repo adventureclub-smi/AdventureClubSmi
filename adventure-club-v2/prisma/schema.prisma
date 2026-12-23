@@ -330,6 +330,10 @@ model Trek {
 
   clubCoverMax Int?
 
+  // Optional cost for students from other departments, who don't get the
+  // club cover. Shown on the trek page only; payments still use `price`.
+  otherDeptPrice Int?
+
   // =========================
 
   refundPercentage Int?
