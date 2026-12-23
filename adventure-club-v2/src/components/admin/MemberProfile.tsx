@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock, Unlock, ExternalLink, Mail, MessageCircle, Copy, Check, Camera, UserRound } from "lucide-react";
+import { ShieldCheck, Lock, Unlock, ExternalLink, Mail, MessageCircle, Copy, Check, Camera, UserRound, Upload } from "lucide-react";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatusBadge from "@/components/dashboard/shared/StatusBadge";
 import { getProfileCompletion } from "@/lib/profile-completion";
@@ -75,6 +75,137 @@ function formatDate(value: string | null) {
 function whatsappLink(phoneNumber: string) {
   const digits = phoneNumber.replace(/\D/g, "");
   return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}`;
+}
+
+// Admin uploads a student's govt ID on their behalf (they sent it over
+// WhatsApp etc.). Saved as Verified, since the admin has the document.
+function AdminGovtIdUpload({
+  userId,
+  current,
+  onSaved,
+}: {
+  userId: string;
+  current: { type: string | null; number: string | null; hasImage: boolean };
+  onSaved: (data: Partial<Member>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [idType, setIdType] = useState(current.type || "PAN");
+  const [idNumber, setIdNumber] = useState(current.number || "");
+  const [file, setFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!open) {
+    return (
+      <button type="button" className={styles.adminUploadToggle} onClick={() => setOpen(true)}>
+        <Upload size={14} /> {current.type ? "Replace govt ID" : "Upload govt ID for them"}
+      </button>
+    );
+  }
+
+  async function submit() {
+    setError("");
+    if (!idNumber.trim()) return setError("Enter the ID number.");
+    if (!file && !current.hasImage) return setError("Choose a photo of the ID.");
+    setSaving(true);
+    try {
+      const form = new FormData();
+      form.set("kind", "govtId");
+      form.set("idType", idType);
+      form.set("idNumber", idNumber.trim());
+      if (file) form.set("file", file);
+      const res = await fetch(`/api/admin/members/${userId}/documents`, { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(data.message || "Couldn't upload.");
+      onSaved(data);
+      setOpen(false);
+      setFile(null);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className={styles.adminUpload}>
+      <label>
+        ID type
+        <select value={idType} onChange={(e) => setIdType(e.target.value)}>
+          {Object.entries(ID_TYPE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        ID number
+        <input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} placeholder="e.g. ABCDE1234F" />
+      </label>
+      <label>
+        Photo of the ID{current.hasImage ? " (leave empty to keep the current one)" : ""}
+        <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      </label>
+      {error && <p className={styles.adminUploadError}>{error}</p>}
+      <div className={styles.govtActions}>
+        <button type="button" className={styles.verifyButton} onClick={submit} disabled={saving}>
+          {saving ? "Uploading..." : "Save govt ID"}
+        </button>
+        <button type="button" className={styles.lockButton} onClick={() => setOpen(false)} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AdminPassportUpload({
+  userId,
+  hasPhoto,
+  onSaved,
+}: {
+  userId: string;
+  hasPhoto: boolean;
+  onSaved: (data: Partial<Member>) => void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function upload(file: File) {
+    setError("");
+    setSaving(true);
+    try {
+      const form = new FormData();
+      form.set("kind", "passportPhoto");
+      form.set("file", file);
+      const res = await fetch(`/api/admin/members/${userId}/documents`, { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(data.message || "Couldn't upload.");
+      onSaved(data);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <label className={styles.adminUploadToggle}>
+        <Upload size={14} />{" "}
+        {saving ? "Uploading..." : hasPhoto ? "Replace photo" : "Upload photo for them"}
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          disabled={saving}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) upload(f);
+          }}
+        />
+      </label>
+      {error && <p className={styles.adminUploadError}>{error}</p>}
+    </>
+  );
 }
 
 export default function MemberProfile({
@@ -631,6 +762,13 @@ export default function MemberProfile({
           ) : (
             <p>Student hasn&apos;t submitted a government ID yet.</p>
           )}
+
+          <AdminGovtIdUpload
+            key={`${user.govtIdType}-${user.govtIdNumber}`}
+            userId={userId}
+            current={{ type: user.govtIdType, number: user.govtIdNumber, hasImage: !!user.govtIdImageUrl }}
+            onSaved={(data) => setUser((u) => (u ? { ...u, ...data } : u))}
+          />
         </section>
 
         <section className={styles.card}>
@@ -684,6 +822,12 @@ export default function MemberProfile({
               </div>
             </div>
           )}
+
+          <AdminPassportUpload
+            userId={userId}
+            hasPhoto={!!user.passportPhotoUrl}
+            onSaved={(data) => setUser((u) => (u ? { ...u, ...data } : u))}
+          />
         </section>
 
         <section className={styles.card}>
