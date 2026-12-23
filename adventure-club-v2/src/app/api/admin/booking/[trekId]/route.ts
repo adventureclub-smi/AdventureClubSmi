@@ -22,6 +22,10 @@ export async function GET(
     orderBy: { createdAt: "asc" },
   });
 
+  const isPaid = (r: (typeof registrations)[number]) =>
+    // "Paid at once" covers the initial payment too.
+    r.initialPaymentPaid || r.offlinePaymentVerified || (r.finalPaymentPaid && r.finalPaymentPaidAtOnce);
+
   const toPerson = (r: (typeof registrations)[number]) => ({
     registrationId: r.id,
     registrationNumber: r.registrationNumber,
@@ -41,15 +45,13 @@ export async function GET(
     passportPhotoUrl: r.user?.passportPhotoUrl ?? null,
     govtIdStatus: r.user?.govtIdStatus ?? "NOT_SUBMITTED",
     bookingAssignedTo: r.bookingAssignedTo,
+    // Shown in the paid list without having paid — see bookingMovedUp.
+    movedUp: !isPaid(r) && !!r.bookingMovedUp,
   });
 
-  const isPaid = (r: (typeof registrations)[number]) =>
-    // "Paid at once" covers the initial payment too.
-    r.initialPaymentPaid || r.offlinePaymentVerified || (r.finalPaymentPaid && r.finalPaymentPaidAtOnce);
-
   return NextResponse.json({
-    paid: registrations.filter(isPaid).map(toPerson),
-    unpaid: registrations.filter((r) => !isPaid(r)).map(toPerson),
+    paid: registrations.filter((r) => isPaid(r) || r.bookingMovedUp).map(toPerson),
+    unpaid: registrations.filter((r) => !isPaid(r) && !r.bookingMovedUp).map(toPerson),
   });
 }
 
@@ -60,7 +62,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
   }
 
-  const { registrationId, bookingAssignedTo, name, govtIdNumber } = await req.json();
+  const { registrationId, bookingAssignedTo, name, govtIdNumber, movedUp } = await req.json();
 
   if (!registrationId) {
     return NextResponse.json(
@@ -75,6 +77,15 @@ export async function PATCH(req: NextRequest) {
     const registration = await prisma.registration.update({
       where: { id: registrationId },
       data: { bookingAssignedTo: bookingAssignedTo?.trim() || null },
+    });
+
+    return NextResponse.json(registration);
+  }
+
+  if (typeof movedUp === "boolean") {
+    const registration = await prisma.registration.update({
+      where: { id: registrationId },
+      data: { bookingMovedUp: movedUp },
     });
 
     return NextResponse.json(registration);
@@ -116,7 +127,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { message: "Nothing to update — pass bookingAssignedTo, name, or govtIdNumber." },
+    { message: "Nothing to update — pass bookingAssignedTo, name, govtIdNumber, or movedUp." },
     { status: 400 }
   );
 }

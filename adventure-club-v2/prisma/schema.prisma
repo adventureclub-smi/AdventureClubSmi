@@ -882,6 +882,11 @@ model Registration {
   // scoped to this registration/the booking page.
   bookingNameOverride String?
 
+  // Admin pulled this person up into the Booking page's main (paid) list
+  // before they've paid the initial amount, e.g. to book their permit in
+  // time. Marked "Not paid · moved up" there; ignored once they've paid.
+  bookingMovedUp Boolean?
+
   // =========================
   // Payments (admin visibility)
   // =========================

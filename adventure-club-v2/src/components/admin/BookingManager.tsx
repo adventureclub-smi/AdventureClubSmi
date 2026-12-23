@@ -5,6 +5,8 @@ import type React from "react";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpDown,
   Check,
   ChevronDown,
@@ -34,6 +36,8 @@ type Person = {
   passportPhotoUrl: string | null;
   govtIdStatus: string;
   bookingAssignedTo: string | null;
+  // Not paid yet, but pulled up into the main list by an admin.
+  movedUp?: boolean;
 };
 
 // Gives each core member a stable, distinct color for their card header/
@@ -234,12 +238,14 @@ function PersonRow({
   onAssign,
   onEditName,
   onEditGovtId,
+  onMoveBack,
 }: {
   person: Person;
   coreMembers: string[];
   onAssign: (registrationId: string, value: string) => void;
   onEditName: (registrationId: string, value: string) => void;
   onEditGovtId: (registrationId: string, value: string) => void;
+  onMoveBack: (registrationId: string) => void;
 }) {
   const waHref = whatsappHref(person.phoneNumber);
   const [editingName, setEditingName] = useState(false);
@@ -247,7 +253,7 @@ function PersonRow({
   const displayName = person.nameOverride || person.baseName;
 
   return (
-    <div className={styles.row}>
+    <div className={`${styles.row} ${person.movedUp ? styles.rowMovedUp : ""}`}>
       <div className={styles.identity}>
         <div className={styles.nameLine}>
           {editingName ? (
@@ -286,6 +292,21 @@ function PersonRow({
             </>
           )}
           {person.isGuest && <span className={styles.guestTag}>Guest</span>}
+          {person.movedUp && (
+            <>
+              <span className={styles.movedUpTag} title="Hasn't paid the initial amount yet — moved up by an admin">
+                Not paid · moved up
+              </span>
+              <button
+                type="button"
+                className={styles.moveButton}
+                onClick={() => onMoveBack(person.registrationId)}
+                title="Send back to Registered, initial not paid"
+              >
+                <ArrowDown size={12} /> Move back
+              </button>
+            </>
+          )}
           {isOtherDepartment(person.institution) && (
             <span className={styles.otherDeptTag} title={person.institution ?? undefined}>
               {shortInstitution(person.institution)}
@@ -514,6 +535,28 @@ export default function BookingManager({ trekId }: { trekId: string }) {
     });
   }
 
+  // Moves someone between "Registered, initial not paid" and the main list
+  // (temporary, marked "Not paid · moved up") without them having paid.
+  async function handleMove(registrationId: string, up: boolean) {
+    if (up) {
+      const person = unpaid.find((p) => p.registrationId === registrationId);
+      if (!person) return;
+      setUnpaid((prev) => prev.filter((p) => p.registrationId !== registrationId));
+      setPeople((prev) => [...prev, { ...person, movedUp: true }]);
+    } else {
+      const person = people.find((p) => p.registrationId === registrationId);
+      if (!person) return;
+      setPeople((prev) => prev.filter((p) => p.registrationId !== registrationId));
+      setUnpaid((prev) => [...prev, { ...person, movedUp: false }]);
+    }
+
+    await fetch(`/api/admin/booking/${trekId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ registrationId, movedUp: up }),
+    });
+  }
+
   const coreMembers = useMemo(
     () =>
       Array.from(
@@ -565,7 +608,8 @@ export default function BookingManager({ trekId }: { trekId: string }) {
         <SortPicker value={sort} onChange={setSort} />
 
         <span className={styles.count}>
-          <UserRound size={14} /> {people.length} paid
+          <UserRound size={14} /> {people.filter((p) => !p.movedUp).length} paid
+          {people.some((p) => p.movedUp) && ` · ${people.filter((p) => p.movedUp).length} moved up`}
           {" · "}
           {people.filter((p) => !hasGovtId(p)).length} no ID
           {" · "}
@@ -604,6 +648,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                       onAssign={handleAssign}
                       onEditName={handleEditName}
                       onEditGovtId={handleEditGovtId}
+                      onMoveBack={(id) => handleMove(id, false)}
                     />
                   ))}
                 </div>
@@ -625,6 +670,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                   onAssign={handleAssign}
                   onEditName={handleEditName}
                   onEditGovtId={handleEditGovtId}
+                  onMoveBack={(id) => handleMove(id, false)}
                 />
               ))}
             </div>
@@ -670,6 +716,11 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                             <strong>
                               {nameOf(person)}
                               {person.isGuest && <span className={styles.guestTag}>Guest</span>}
+                              {isOtherDepartment(person.institution) && (
+                                <span className={styles.otherDeptTag} title={person.institution ?? undefined}>
+                                  {shortInstitution(person.institution)}
+                                </span>
+                              )}
                             </strong>
                             <span className={styles.regNumber}>
                               {person.registrationNumber}
@@ -699,6 +750,15 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                           </div>
 
                           <DocChips person={person} />
+
+                          <button
+                            type="button"
+                            className={styles.moveButton}
+                            onClick={() => handleMove(person.registrationId, true)}
+                            title="Move to the main list for now (marked Not paid)"
+                          >
+                            <ArrowUp size={12} /> Move up
+                          </button>
                         </li>
                       );
                     }, "li")}
