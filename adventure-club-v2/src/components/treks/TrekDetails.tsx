@@ -657,7 +657,8 @@ export default function TrekDetails({
                 <StatusBadge text="Registration Rejected" tone="danger" />
               </div>
               <p className={styles.note}>
-                Please contact NAVIRA for more details.
+                All the slots for this one are full, so we couldn&apos;t fit you in this
+                time. We hope to see you on the next one!
               </p>
             </>
           )}

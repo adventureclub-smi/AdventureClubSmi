@@ -373,8 +373,9 @@ export async function notifyRegistrationStatus(registration: RegistrationWithUse
       subject: `Registration update: ${trek.title}`,
       html: emailShell(`
         <h2 style="color:#dc2626;">Registration not approved</h2>
-        <p>Hi ${firstName(user.fullName)}, your registration for <strong>${trek.title}</strong> was not approved this time.</p>
-        <p>Please contact NAVIRA SMI for more details.</p>
+        <p>Hi ${firstName(user.fullName)}, your registration for <strong>${trek.title}</strong> was not approved this time because all the slots are full.</p>
+        <p>We're sorry we couldn't fit you in. Keep an eye out for our next trek, and we hope to see you there!</p>
+        <p>If you have any questions, contact NAVIRA SMI.</p>
       `),
     });
   } else if (registration.status === "TIMED_OUT") {
