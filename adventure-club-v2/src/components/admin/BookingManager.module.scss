@@ -634,3 +634,22 @@
     color: var(--color-accent);
   }
 }
+
+.photoDownload {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 160, 115, 0.45);
+  color: var(--color-accent);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: rgba(0, 160, 115, 0.12);
+  }
+}

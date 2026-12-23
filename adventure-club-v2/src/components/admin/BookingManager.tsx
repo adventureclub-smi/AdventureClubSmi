@@ -11,6 +11,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   IdCard,
   MessageCircle,
   Pencil,
@@ -384,6 +385,16 @@ function PersonRow({
         )}
         <span className={hasPhoto(person) ? styles.photoOk : styles.photoMissing}>
           {hasPhoto(person) ? "✓ Passport photo" : "Passport photo: Not submitted"}
+          {hasPhoto(person) && (
+            <a
+              href={`/api/admin/booking/photo/${person.registrationId}`}
+              download
+              className={styles.photoDownload}
+              title="Download as JPG under 1 MB"
+            >
+              <Download size={11} /> JPG &lt;1MB
+            </a>
+          )}
         </span>
       </div>
 
