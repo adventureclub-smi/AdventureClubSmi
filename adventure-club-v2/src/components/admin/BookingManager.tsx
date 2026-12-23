@@ -20,6 +20,7 @@ import {
 
 import styles from "./BookingManager.module.scss";
 import { isOtherDepartment, shortInstitution } from "@/lib/academic-options";
+import PermitMerger from "./PermitMerger";
 
 type Person = {
   registrationId: string;
@@ -39,6 +40,7 @@ type Person = {
   bookingAssignedTo: string | null;
   // Not paid yet, but pulled up into the main list by an admin.
   movedUp?: boolean;
+  permitBooked?: boolean;
 };
 
 // Gives each core member a stable, distinct color for their card header/
@@ -240,6 +242,7 @@ function PersonRow({
   onEditName,
   onEditGovtId,
   onMoveBack,
+  onTogglePermit,
 }: {
   person: Person;
   coreMembers: string[];
@@ -247,6 +250,7 @@ function PersonRow({
   onEditName: (registrationId: string, value: string) => void;
   onEditGovtId: (registrationId: string, value: string) => void;
   onMoveBack: (registrationId: string) => void;
+  onTogglePermit: (registrationId: string, booked: boolean) => void;
 }) {
   const waHref = whatsappHref(person.phoneNumber);
   const [editingName, setEditingName] = useState(false);
@@ -254,7 +258,9 @@ function PersonRow({
   const displayName = person.nameOverride || person.baseName;
 
   return (
-    <div className={`${styles.row} ${person.movedUp ? styles.rowMovedUp : ""}`}>
+    <div
+      className={`${styles.row} ${person.movedUp ? styles.rowMovedUp : ""} ${person.permitBooked ? styles.rowPermitBooked : ""}`}
+    >
       <div className={styles.identity}>
         <div className={styles.nameLine}>
           {editingName ? (
@@ -454,6 +460,14 @@ function PersonRow({
           defaultValue={person.bookingAssignedTo || ""}
           onBlur={(e) => onAssign(person.registrationId, e.target.value)}
         />
+        <label className={`${styles.permitCheck} ${person.permitBooked ? styles.permitCheckOn : ""}`}>
+          <input
+            type="checkbox"
+            checked={!!person.permitBooked}
+            onChange={(e) => onTogglePermit(person.registrationId, e.target.checked)}
+          />
+          {person.permitBooked ? "Permit booked" : "Permit not booked"}
+        </label>
       </div>
 
       <datalist id="core-members">
@@ -465,7 +479,7 @@ function PersonRow({
   );
 }
 
-export default function BookingManager({ trekId }: { trekId: string }) {
+export default function BookingManager({ trekId, trekTitle }: { trekId: string; trekTitle?: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [unpaid, setUnpaid] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
@@ -546,6 +560,23 @@ export default function BookingManager({ trekId }: { trekId: string }) {
     });
   }
 
+  async function handleTogglePermit(registrationId: string, booked: boolean) {
+    setPeople((prev) =>
+      prev.map((p) => (p.registrationId === registrationId ? { ...p, permitBooked: booked } : p))
+    );
+
+    const res = await fetch(`/api/admin/booking/${trekId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ registrationId, permitBooked: booked }),
+    });
+    if (!res.ok) {
+      setPeople((prev) =>
+        prev.map((p) => (p.registrationId === registrationId ? { ...p, permitBooked: !booked } : p))
+      );
+    }
+  }
+
   // Moves someone between "Registered, initial not paid" and the main list
   // (temporary, marked "Not paid · moved up") without them having paid.
   async function handleMove(registrationId: string, up: boolean) {
@@ -615,6 +646,8 @@ export default function BookingManager({ trekId }: { trekId: string }) {
         book their permit.
       </p>
 
+      <PermitMerger trekTitle={trekTitle} />
+
       <div className={styles.toolbar}>
         <SortPicker value={sort} onChange={setSort} />
 
@@ -625,6 +658,8 @@ export default function BookingManager({ trekId }: { trekId: string }) {
           {people.filter((p) => !hasGovtId(p)).length} no ID
           {" · "}
           {people.filter((p) => !hasPhoto(p)).length} no photo
+          {" · "}
+          {people.filter((p) => p.permitBooked).length}/{people.length} permits booked
         </span>
       </div>
 
@@ -660,6 +695,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                       onEditName={handleEditName}
                       onEditGovtId={handleEditGovtId}
                       onMoveBack={(id) => handleMove(id, false)}
+                      onTogglePermit={handleTogglePermit}
                     />
                   ))}
                 </div>
@@ -682,6 +718,7 @@ export default function BookingManager({ trekId }: { trekId: string }) {
                   onEditName={handleEditName}
                   onEditGovtId={handleEditGovtId}
                   onMoveBack={(id) => handleMove(id, false)}
+                  onTogglePermit={handleTogglePermit}
                 />
               ))}
             </div>

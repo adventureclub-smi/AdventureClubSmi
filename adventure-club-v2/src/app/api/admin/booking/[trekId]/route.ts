@@ -47,6 +47,7 @@ export async function GET(
     bookingAssignedTo: r.bookingAssignedTo,
     // Shown in the paid list without having paid — see bookingMovedUp.
     movedUp: !isPaid(r) && !!r.bookingMovedUp,
+    permitBooked: !!r.permitBooked,
   });
 
   return NextResponse.json({
@@ -62,7 +63,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
   }
 
-  const { registrationId, bookingAssignedTo, name, govtIdNumber, movedUp } = await req.json();
+  const { registrationId, bookingAssignedTo, name, govtIdNumber, movedUp, permitBooked } = await req.json();
 
   if (!registrationId) {
     return NextResponse.json(
@@ -77,6 +78,15 @@ export async function PATCH(req: NextRequest) {
     const registration = await prisma.registration.update({
       where: { id: registrationId },
       data: { bookingAssignedTo: bookingAssignedTo?.trim() || null },
+    });
+
+    return NextResponse.json(registration);
+  }
+
+  if (typeof permitBooked === "boolean") {
+    const registration = await prisma.registration.update({
+      where: { id: registrationId },
+      data: { permitBooked, permitBookedAt: permitBooked ? new Date() : null },
     });
 
     return NextResponse.json(registration);
@@ -127,7 +137,7 @@ export async function PATCH(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { message: "Nothing to update — pass bookingAssignedTo, name, govtIdNumber, or movedUp." },
+    { message: "Nothing to update — pass bookingAssignedTo, name, govtIdNumber, movedUp, or permitBooked." },
     { status: 400 }
   );
 }

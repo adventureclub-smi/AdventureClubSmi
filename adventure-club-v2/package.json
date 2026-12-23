@@ -29,6 +29,7 @@
     "maplibre-gl": "^5.24.0",
     "mongodb": "^7.4.0",
     "next": "16.2.9",
+    "pdf-lib": "^1.17.1",
     "prisma": "^6.19.3",
     "puppeteer": "^25.3.0",
     "puppeteer-core": "^25.3.0",

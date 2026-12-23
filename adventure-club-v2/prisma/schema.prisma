@@ -887,6 +887,11 @@ model Registration {
   // time. Marked "Not paid · moved up" there; ignored once they've paid.
   bookingMovedUp Boolean?
 
+  // Ticked on the Booking page once this person's forest/govt permit is
+  // booked, so the core members can see who's still left.
+  permitBooked   Boolean?
+  permitBookedAt DateTime?
+
   // =========================
   // Payments (admin visibility)
   // =========================

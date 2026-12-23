@@ -1,5 +1,6 @@
 import BookingManager from "@/components/admin/BookingManager";
 import { requireAdminAccess } from "@/lib/admin-access";
+import { prisma } from "@/lib/prisma";
 
 export default async function Page({
   params,
@@ -10,5 +11,7 @@ export default async function Page({
 
   const { id } = await params;
 
-  return <BookingManager trekId={id} />;
+  const trek = await prisma.trek.findUnique({ where: { id }, select: { title: true } });
+
+  return <BookingManager trekId={id} trekTitle={trek?.title} />;
 }
