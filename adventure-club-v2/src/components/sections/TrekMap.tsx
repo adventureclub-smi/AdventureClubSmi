@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Compass, MapPin } from "lucide-react";
+import { Check, Compass, MapPin } from "lucide-react";
 
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import type { TrekMapPin } from "@/types/homepage";
@@ -87,6 +87,25 @@ export default function TrekMap({ pins }: { pins: TrekMapPin[] }) {
           >
             <TrekMapCanvas pins={pins} />
           </motion.div>
+        )}
+
+        {pins.length > 0 && (
+          <ul className={styles.legend} aria-label="Map legend">
+            <li>
+              <span className={`${styles.legendIcon} ${styles.legendDone}`}>
+                <Check size={9} strokeWidth={3.5} />
+              </span>
+              Completed trek
+            </li>
+            <li>
+              <span className={`${styles.legendIcon} ${styles.legendUpcoming}`} />
+              Upcoming trek
+            </li>
+            <li>
+              <span className={`${styles.legendIcon} ${styles.legendCampus}`} />
+              SMI campus
+            </li>
+          </ul>
         )}
       </motion.div>
     </section>

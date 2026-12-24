@@ -172,18 +172,20 @@
   padding: 10px 20px;
 
   border-radius: 999px;
-  border: 1px solid rgba(0, 134, 104, 0.45);
-  background: rgba(0, 134, 104, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.7);
+  background: rgba(0, 160, 115, 0.2);
 
-  color: #008668;
+  color: #6ee7b7;
   font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
 
   transition: 0.3s;
 }
 
 .install:hover {
-  background: rgba(0, 134, 104, 0.24);
+  background: rgba(0, 160, 115, 0.35);
+  color: #a7f3d0;
 }
 
 /* ---------- MOBILE MENU TRIGGER ---------- */

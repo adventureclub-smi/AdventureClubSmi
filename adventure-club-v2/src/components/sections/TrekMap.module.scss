@@ -90,3 +90,50 @@
     border-radius: 14px;
   }
 }
+
+// What the blue ticks, green dots and the diamond on the map mean.
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 24px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-text-muted);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.legendIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--color-midnight, #0d0d0d);
+  box-shadow: 0 0 0 1px rgba(245, 245, 245, 0.25);
+  color: var(--color-midnight, #0d0d0d);
+}
+
+.legendDone {
+  background: #3b82f6;
+}
+
+.legendUpcoming {
+  background: var(--color-accent, #00a073);
+}
+
+.legendCampus {
+  width: 13px;
+  height: 13px;
+  border-radius: 0;
+  background: var(--color-accent, #00a073);
+  transform: rotate(45deg);
+}

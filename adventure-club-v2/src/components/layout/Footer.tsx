@@ -80,6 +80,11 @@ export default function Footer({ socials }: { socials: SocialLinks }) {
           <p>© {new Date().getFullYear()} NAVIRA, Srishti Manipal Institute.</p>
           <p>Every summit begins with one step.</p>
         </div>
+
+        <p className={styles.renameNote}>
+          NAVIRA was formerly the SMI Adventure Club. Our email, Instagram and media links
+          still use the old name.
+        </p>
       </div>
     </footer>
   );

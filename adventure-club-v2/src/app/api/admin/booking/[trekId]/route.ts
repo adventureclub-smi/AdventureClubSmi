@@ -29,6 +29,8 @@ export async function GET(
   const toPerson = (r: (typeof registrations)[number]) => ({
     registrationId: r.id,
     registrationNumber: r.registrationNumber,
+    // Member ID (AC26-0005) — what Payments and Registrations show.
+    clubId: (r.isGuest ? r.guestRollNo : r.user?.clubId) || null,
     // baseName is the person's real name (account or guest); nameOverride is
     // a booking-only correction on top of it — the UI shows nameOverride ||
     // baseName and can clear the override to fall back to baseName.

@@ -25,6 +25,7 @@ import PermitMerger from "./PermitMerger";
 type Person = {
   registrationId: string;
   registrationNumber: string;
+  clubId: string | null;
   baseName: string;
   nameOverride: string | null;
   phoneNumber: string | null;
@@ -322,6 +323,8 @@ function PersonRow({
         </div>
 
         <span className={styles.regNumber}>
+          {person.clubId ? <strong className={styles.clubId}>{person.clubId}</strong> : null}
+          {person.clubId ? " · " : ""}
           {person.registrationNumber}
           {person.year ? ` · ${person.year}` : ""}
         </span>
@@ -771,6 +774,7 @@ export default function BookingManager({ trekId, trekTitle }: { trekId: string; 
                               )}
                             </strong>
                             <span className={styles.regNumber}>
+                              {person.clubId ? `${person.clubId} · ` : ""}
                               {person.registrationNumber}
                               {person.year ? ` · ${person.year}` : ""}
                               {" · "}
