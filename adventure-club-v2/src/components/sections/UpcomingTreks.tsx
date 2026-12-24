@@ -51,7 +51,7 @@ export default function UpcomingTreks({
 
     async function loadMyRegistrations() {
       try {
-        const res = await fetch("/api/my-registrations");
+        const res = await fetch("/api/my-registrations?anonymous=ok");
         if (!active || !res.ok) return;
         const data = await res.json();
         if (Array.isArray(data)) setMyRegistrations(data);

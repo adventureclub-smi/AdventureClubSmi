@@ -4,11 +4,17 @@ import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth";
 import { optimizeImage } from "@/lib/media-optimize";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const cookieStore = await cookies();
 
     const token = cookieStore.get("token")?.value;
+
+    // The public homepage asks with ?anonymous=ok: a logged-out visitor just
+    // has no registrations, which isn't an error worth a 401 in their console.
+    if (!token && new URL(req.url).searchParams.get("anonymous") === "ok") {
+      return NextResponse.json([]);
+    }
 
     if (!token) {
       return NextResponse.json(
